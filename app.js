@@ -1,5 +1,68 @@
 import { getContext } from '../../../extensions.js';
 
+
+const CSS = `
+#mp-root{position:fixed;inset:0;z-index:2147483000;display:none;flex-direction:column;background:#EDEDED;color:#111;font-family:-apple-system,"PingFang SC","Noto Sans SC",sans-serif}
+#mp-root.on{display:flex}
+.mp-status{flex:0 0 auto;height:0}
+.mp-head{flex:0 0 auto;height:48px;display:flex;align-items:center;justify-content:center;background:#EDEDED;font-size:17px;font-weight:600;position:relative;border-bottom:1px solid #dcdcdc}
+.mp-head .mp-back{position:absolute;left:10px;font-size:24px;padding:0 8px;cursor:pointer}
+.mp-head .mp-more{position:absolute;right:12px;font-size:18px;cursor:pointer}
+.mp-body{flex:1 1 auto;overflow-y:auto;background:#EDEDED}
+.mp-tab{height:52px;display:flex;border-top:1px solid #dcdcdc;background:#F7F7F7;flex:0 0 auto}
+.mp-tab div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;color:#7a7a7a;gap:2px}
+.mp-tab div.on{color:#07C160}
+.mp-tab i{font-style:normal;font-size:18px}
+.mp-list{background:#fff}
+.mp-item{display:flex;padding:12px;gap:12px;border-bottom:1px solid #f0f0f0;cursor:pointer;align-items:center}
+.mp-avatar{width:46px;height:46px;border-radius:6px;object-fit:cover;background:#ddd;flex:0 0 auto}
+.mp-item-main{flex:1;min-width:0}
+.mp-item-top{display:flex;justify-content:space-between;font-size:15px}
+.mp-item-name{font-weight:500;color:#111}
+.mp-item-time{color:#b2b2b2;font-size:12px}
+.mp-item-msg{color:#9a9a9a;font-size:13px;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mp-chat{background:#EDEDED;min-height:100%;padding:12px 10px 8px}
+.mp-msg{display:flex;gap:8px;margin-bottom:14px;align-items:flex-start}
+.mp-msg.me{flex-direction:row-reverse}
+.mp-msg .mp-avatar{width:38px;height:38px;border-radius:5px}
+.mp-bubble{max-width:68%;padding:9px 12px;border-radius:5px;background:#fff;font-size:15px;line-height:1.45;word-break:break-word}
+.mp-msg.me .mp-bubble{background:#95EC69}
+.mp-inputbar{display:flex;gap:8px;padding:8px 10px;background:#F7F7F7;border-top:1px solid #dcdcdc;align-items:flex-end;flex:0 0 auto}
+.mp-input{flex:1;min-height:34px;max-height:96px;padding:6px 10px;border-radius:5px;border:none;outline:none;font-size:15px;background:#fff;color:#111}
+.mp-send{background:#07C160;color:#fff;border:none;border-radius:5px;padding:8px 14px;font-size:14px;cursor:pointer}
+.mp-plus{width:32px;height:32px;border-radius:50%;border:none;background:#fff;color:#333;font-size:20px;line-height:1;margin-right:2px}
+.mp-empty{padding:60px 20px;text-align:center;color:#b2b2b2;font-size:13px}
+.mp-moments{min-height:100%;background:#fff}
+.mp-post-new{padding:12px;border-bottom:8px solid #EDEDED}
+.mp-post-actions{display:flex;justify-content:flex-end;margin-top:6px}
+.mp-post{padding:12px;border-bottom:1px solid #f0f0f0}
+.mp-post-head{display:flex;gap:10px;align-items:center}
+.mp-post-text{margin:8px 0;font-size:15px;line-height:1.5;white-space:pre-wrap}
+.mp-post-foot{display:flex;gap:18px;color:#576b95;font-size:13px}
+.mp-like.on{color:#e64340}
+.mp-comments{margin-top:6px;background:#f7f7f7;border-radius:4px;padding:8px;font-size:13px;line-height:1.6}
+.mp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:2px;background:#fff}
+.mp-grid-img{width:100%;aspect-ratio:1/1;object-fit:cover}
+.mp-img{max-width:180px;border-radius:4px;display:block}
+.mp-file{min-width:140px}
+.mp-link{max-width:200px}
+.mp-link-title{color:#576b95;word-break:break-all}
+.mp-me-head{display:flex;gap:12px;align-items:center;padding:20px 14px;background:#fff;margin-bottom:8px}
+.mp-notes,.mp-todos{padding:12px;background:#fff;min-height:100%}
+.mp-note{padding:10px 0;border-bottom:1px solid #f0f0f0}
+.mp-note-text{font-size:15px;line-height:1.5;white-space:pre-wrap}
+.mp-del{color:#e64340;margin-left:10px;cursor:pointer}
+.mp-todo{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #f0f0f0;font-size:15px}
+.mp-todo.done .mp-todo-text{color:#b2b2b2;text-decoration:line-through}
+.mp-check{font-size:20px;color:#07C160;cursor:pointer}
+.mp-todo-text{flex:1}
+`;
+const styleEl = document.createElement('style');
+styleEl.id = 'mp-style';
+styleEl.textContent = CSS;
+document.head.appendChild(styleEl);
+const VERSION = '0.2.3';
+
 const LOG = (...a) => console.log('[mini-phone]', ...a);
 const DB_NAME = 'st_mini_phone';
 const VERSION = 2;
@@ -137,7 +200,7 @@ async function renderHome() {
   const all = await dbAll('messages');
   const last = {};
   for (const m of all) if (!last[m.contact] || m.ts > last[m.contact].ts) last[m.contact] = m;
-  const body = shell('微信', '<div class="mp-list" id="mp-list"></div>');
+  const body = shell('微信 ' + VERSION, '<div class="mp-list" id="mp-list"></div>');
   const list = document.getElementById('mp-list');
   if (!chars.length) {
     list.innerHTML = '<div class="mp-empty">还没有角色卡</div>';
