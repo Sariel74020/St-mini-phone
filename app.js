@@ -61,7 +61,7 @@ const styleEl = document.createElement('style');
 styleEl.id = 'mp-style';
 styleEl.textContent = CSS;
 document.head.appendChild(styleEl);
-const VERSION = '0.2.3';
+const APP_VERSION = '0.2.3';
 
 const LOG = (...a) => console.log('[mini-phone]', ...a);
 const DB_NAME = 'st_mini_phone';
@@ -200,7 +200,7 @@ async function renderHome() {
   const all = await dbAll('messages');
   const last = {};
   for (const m of all) if (!last[m.contact] || m.ts > last[m.contact].ts) last[m.contact] = m;
-  const body = shell('微信 ' + VERSION, '<div class="mp-list" id="mp-list"></div>');
+  const body = shell('微信 ' + APP_VERSION, '<div class="mp-list" id="mp-list"></div>');
   const list = document.getElementById('mp-list');
   if (!chars.length) {
     list.innerHTML = '<div class="mp-empty">还没有角色卡</div>';
