@@ -2,7 +2,7 @@ import { getContext } from '../../../extensions.js';
 
 
 const CSS = `
-#mp-root{position:fixed;inset:0;z-index:2147483000;display:none;flex-direction:column;background:#EDEDED;color:#111;font-family:-apple-system,"PingFang SC","Noto Sans SC",sans-serif}
+#mp-root{position:fixed;top:0;left:0;right:0;bottom:0;width:100%;height:100%;z-index:2147483000;display:none;flex-direction:column;background:#EDEDED;color:#111;font-family:-apple-system,"PingFang SC","Noto Sans SC",sans-serif}
 #mp-root.on{display:flex}
 .mp-status{flex:0 0 auto;height:0}
 .mp-head{flex:0 0 auto;height:48px;display:flex;align-items:center;justify-content:center;background:#EDEDED;font-size:17px;font-weight:600;position:relative;border-bottom:1px solid #dcdcdc}
@@ -61,7 +61,7 @@ const styleEl = document.createElement('style');
 styleEl.id = 'mp-style';
 styleEl.textContent = CSS;
 document.head.appendChild(styleEl);
-const APP_VERSION = '0.2.3';
+const APP_VERSION = '0.2.4';
 
 const LOG = (...a) => console.log('[mini-phone]', ...a);
 const DB_NAME = 'st_mini_phone';
@@ -149,7 +149,7 @@ function linkify(text) {
 /* ---------- shell ---------- */
 const root = document.createElement('div');
 root.id = 'mp-root';
-root.style.cssText = 'position:fixed;inset:0;z-index:2147483000;display:none;flex-direction:column;background:#EDEDED;font-family:-apple-system,"PingFang SC","Noto Sans SC",sans-serif;color:#111';
+root.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;width:100%;height:100%;z-index:2147483000;display:none;flex-direction:column;background:#EDEDED;font-family:-apple-system,"PingFang SC","Noto Sans SC",sans-serif;color:#111';
 document.body.appendChild(root);
 
 let ctx = null;
@@ -160,12 +160,12 @@ function shell(title, bodyHtml, opts = {}) {
   root.style.display = 'flex';
   root.innerHTML = `
     <div class="mp-status" style="flex:0 0 auto"></div>
-    <div class="mp-head" style="flex:0 0 auto">
+    <div class="mp-head" style="flex:0 0 auto;background:#EDEDED;height:48px;display:flex;align-items:center;justify-content:center;position:relative">
       ${opts.back ? '<span class="mp-back" id="mp-back">‹</span>' : ''}
       ${esc(title)}
       <span class="mp-more" id="mp-close">✕</span>
     </div>
-    <div class="mp-body" id="mp-body" style="flex:1 1 auto;overflow-y:auto">${bodyHtml}</div>
+    <div class="mp-body" id="mp-body" style="flex:1 1 auto;overflow-y:auto;background:#EDEDED">${bodyHtml}</div>
     <div id="mp-foot"></div>`;
   document.getElementById('mp-close').onclick = () => { root.classList.remove('on'); root.style.display = 'none'; };
   const back = document.getElementById('mp-back');
