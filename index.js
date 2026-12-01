@@ -86,6 +86,7 @@ function linkify(text) {
 /* ---------- shell ---------- */
 const root = document.createElement('div');
 root.id = 'mp-root';
+root.style.cssText = 'position:fixed;inset:0;z-index:2147483000;display:none;flex-direction:column;background:#EDEDED;font-family:-apple-system,"PingFang SC","Noto Sans SC",sans-serif;color:#111';
 document.body.appendChild(root);
 
 let ctx = null;
@@ -93,16 +94,17 @@ let chars = [];
 let userAvatar = 'img/user-default.png';
 
 function shell(title, bodyHtml, opts = {}) {
+  root.style.display = 'flex';
   root.innerHTML = `
-    <div class="mp-status"></div>
-    <div class="mp-head">
+    <div class="mp-status" style="flex:0 0 auto"></div>
+    <div class="mp-head" style="flex:0 0 auto">
       ${opts.back ? '<span class="mp-back" id="mp-back">‹</span>' : ''}
       ${esc(title)}
       <span class="mp-more" id="mp-close">✕</span>
     </div>
-    <div class="mp-body" id="mp-body">${bodyHtml}</div>
+    <div class="mp-body" id="mp-body" style="flex:1 1 auto;overflow-y:auto">${bodyHtml}</div>
     <div id="mp-foot"></div>`;
-  document.getElementById('mp-close').onclick = () => root.classList.remove('on');
+  document.getElementById('mp-close').onclick = () => { root.classList.remove('on'); root.style.display = 'none'; };
   const back = document.getElementById('mp-back');
   if (back) back.onclick = opts.back;
   return document.getElementById('mp-body');
@@ -115,7 +117,7 @@ function tabBar(active) {
     ['discover', '🧭', '发现'],
     ['me', '👤', '我'],
   ];
-  return '<div class="mp-tab">' + tabs.map(([id, icon, label]) =>
+  return '<div class="mp-tab" style="height:52px;display:flex;border-top:1px solid #dcdcdc;background:#F7F7F7;flex:0 0 auto">' + tabs.map(([id, icon, label]) =>
     `<div class="${active === id ? 'on' : ''}" data-tab="${id}"><i>${icon}</i>${label}</div>`).join('') + '</div>';
 }
 function bindTabs() {
@@ -499,6 +501,7 @@ function mount() {
 }
 function openPhone() {
   root.classList.add('on');
+  root.style.display = 'flex';
   ctx = getContext();
   chars = (ctx.characters || []).map((c) => ({ name: c.name, avatar: c.avatar, data: c }));
   renderHome();
