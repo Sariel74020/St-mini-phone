@@ -3,9 +3,9 @@
     "loading_order": 1001,
     "requires": [],
     "optional": [],
-    "js": "index.js",
+    "js": "app.js",
     "css": "style.css",
     "author": "sariel74020",
-    "version": "0.2.1",
+    "version": "0.2.2",
     "homePage": "https://github.com/sariel74020/st-mini-phone"
 }
