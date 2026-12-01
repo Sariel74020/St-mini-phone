@@ -28,3 +28,29 @@
 .mp-input{flex:1;min-height:34px;max-height:96px;padding:6px 10px;border-radius:5px;border:none;outline:none;font-size:15px;resize:none;background:#fff}
 .mp-send{background:#07C160;color:#fff;border:none;border-radius:5px;padding:8px 14px;font-size:14px;cursor:pointer}
 .mp-empty{padding:60px 20px;text-align:center;color:#b2b2b2;font-size:13px}
+.mp-tab div.on{color:#07C160}
+.mp-plus{width:32px;height:32px;border-radius:50%;border:none;background:#fff;color:#333;font-size:20px;line-height:1;margin-right:2px}
+.mp-moments{min-height:100%;background:#fff}
+.mp-post-new{padding:12px;border-bottom:8px solid #EDEDED;background:#fff}
+.mp-post-actions{display:flex;justify-content:flex-end;margin-top:6px}
+.mp-post{padding:12px;border-bottom:1px solid #f0f0f0;background:#fff}
+.mp-post-head{display:flex;gap:10px;align-items:center}
+.mp-post-text{margin:8px 0;font-size:15px;line-height:1.5;white-space:pre-wrap}
+.mp-post-foot{display:flex;gap:18px;color:#576b95;font-size:13px}
+.mp-like.on{color:#e64340}
+.mp-comments{margin-top:6px;background:#f7f7f7;border-radius:4px;padding:8px;font-size:13px;line-height:1.6}
+.mp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:2px;background:#fff}
+.mp-grid-img{width:100%;aspect-ratio:1/1;object-fit:cover}
+.mp-img{max-width:180px;border-radius:4px;display:block}
+.mp-file{min-width:140px}
+.mp-link{max-width:200px}
+.mp-link-title{color:#576b95;word-break:break-all}
+.mp-me-head{display:flex;gap:12px;align-items:center;padding:20px 14px;background:#fff;margin-bottom:8px}
+.mp-notes,.mp-todos{padding:12px;background:#fff;min-height:100%}
+.mp-note{padding:10px 0;border-bottom:1px solid #f0f0f0}
+.mp-note-text{font-size:15px;line-height:1.5;white-space:pre-wrap}
+.mp-del{color:#e64340;margin-left:10px;cursor:pointer}
+.mp-todo{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #f0f0f0;font-size:15px}
+.mp-todo.done .mp-todo-text{color:#b2b2b2;text-decoration:line-through}
+.mp-check{font-size:20px;color:#07C160;cursor:pointer}
+.mp-todo-text{flex:1}
