@@ -1,4 +1,4 @@
-import { getContext } from '../../../extensions.js';
+import { getContext, extension_settings, saveSettingsDebounced } from '../../../extensions.js';
 
 
 const CSS = `
@@ -570,4 +570,29 @@ function openPhone() {
   renderHome();
 }
 
-jQuery(() => { mount(); LOG('mounted'); });
+
+/* ---------- 手机模块空气泡清洗器 ---------- */
+function cleanPhoneMessages() {
+  try {
+    const phone = extension_settings && extension_settings.acsusPawsPuffs && extension_settings.acsusPawsPuffs.phone;
+    if (!phone || !phone.chats) return;
+    let removed = 0;
+    for (const key of Object.keys(phone.chats)) {
+      const arr = phone.chats[key];
+      if (!Array.isArray(arr)) continue;
+      const filtered = arr.filter((m) => String((m && m.content) || '').trim() !== '[消息]');
+      if (filtered.length !== arr.length) {
+        removed += arr.length - filtered.length;
+        phone.chats[key] = filtered;
+      }
+    }
+    if (removed > 0) {
+      saveSettingsDebounced();
+      console.log('[mini-phone cleaner] removed', removed, 'empty [消息] bubbles');
+    }
+  } catch (e) { /* ignore */ }
+}
+setInterval(cleanPhoneMessages, 5000);
+setTimeout(cleanPhoneMessages, 1500);
+
+jQuery(() => { mount(); cleanPhoneMessages(); LOG('mounted'); });
