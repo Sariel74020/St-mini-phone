@@ -1,0 +1,11 @@
+{
+    "display_name": "Mini Phone 微信",
+    "loading_order": 1001,
+    "requires": [],
+    "optional": [],
+    "js": "index.js",
+    "css": "style.css",
+    "author": "sariel74020",
+    "version": "0.1.0",
+    "homePage": "https://github.com/sariel74020/st-mini-phone"
+}
