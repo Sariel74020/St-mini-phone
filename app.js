@@ -1,6 +1,6 @@
 import { getContext } from '../../../extensions.js';
 
-const APP_VERSION = '0.3.0';
+const APP_VERSION = '0.3.1';
 const LOG = (...a) => console.log('[mini-phone]', ...a);
 const HK = 'mp_v3';
 
@@ -13,19 +13,18 @@ function saveMsgs(o) { try { localStorage.setItem(HK + '_msgs', JSON.stringify(o
 /* ---------- 宿主 + Shadow DOM ---------- */
 const host = document.createElement('div');
 host.id = 'mp-host';
-host.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;width:100%;height:100%;z-index:2147483000;display:none;';
+host.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;width:100%;height:100%;z-index:2147483000;display:none;background:#EDEDED;';
 document.body.appendChild(host);
 const shadow = host.attachShadow({ mode: 'open' });
 shadow.innerHTML = `<style>
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-:host { all: initial; }
-.app { position: fixed; top: 0; left: 0; right: 0; bottom: 0; width: 100%; height: 100%; display: flex; flex-direction: column; background: #EDEDED; color: #000; font-family: -apple-system, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif; font-size: 17px; }
+.app { position: fixed; top: 0; left: 0; right: 0; bottom: 0; width: 100vw; height: 100vh; overflow: hidden; display: flex; flex-direction: column; background: #EDEDED; color: #000; font-family: -apple-system, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif; font-size: 17px; }
 .status { height: 24px; flex: 0 0 auto; background: #EDEDED; }
 .hd { height: 44px; flex: 0 0 auto; display: flex; align-items: center; justify-content: center; position: relative; background: #EDEDED; font-size: 17px; font-weight: 600; }
 .hd .left, .hd .right { position: absolute; top: 0; height: 44px; display: flex; align-items: center; gap: 18px; }
 .hd .left { left: 14px; } .hd .right { right: 14px; }
 .hd svg { width: 24px; height: 24px; display: block; }
-.body { flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; background: #EDEDED; }
+.body { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; background: #EDEDED; }
 .tabbar { height: 56px; flex: 0 0 auto; display: flex; background: #F7F7F7; border-top: 0.5px solid rgba(0,0,0,.12); }
 .tabbar .t { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 10px; color: #7a7a7a; position: relative; }
 .tabbar .t.on { color: #07C160; }
