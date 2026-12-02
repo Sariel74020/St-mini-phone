@@ -1,22 +1,81 @@
 import { getContext } from '../../../extensions.js';
 
-const APP_VERSION = '0.7.1';
+const APP_VERSION = '0.8.0';
 const LOG = (...a) => console.log('[mini-phone]', ...a);
 const K = { msgs: 'mp_v3_msgs', unread: 'mp_v3_unread', moments: 'mp_v3_moments', notes: 'mp_v3_notes', todos: 'mp_v3_todos' };
 
 function lsGet(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } }
-function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { LOG('storage full', e); } }
 
-let msgs = lsGet(K.msgs, {});
-let unread = lsGet(K.unread, {});
-let moments = lsGet(K.moments, []);
-let notes = lsGet(K.notes, []);
-let todos = lsGet(K.todos, []);
-const saveMsgs = () => lsSet(K.msgs, msgs);
-const saveUnread = () => lsSet(K.unread, unread);
-const saveMoments = () => lsSet(K.moments, moments);
-const saveNotes = () => lsSet(K.notes, notes);
-const saveTodos = () => lsSet(K.todos, todos);
+/* IndexedDB 持久化（容量远大于 localStorage） */
+let idb = null;
+const dirty = new Set();
+let flushTimer = null;
+function openDb() {
+  return new Promise((res) => {
+    try {
+      const r = indexedDB.open('mp_v4', 1);
+      r.onupgradeneeded = () => { try { r.result.createObjectStore('kv'); } catch {} };
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => res(null);
+    } catch { res(null); }
+  });
+}
+function idbGet(key) {
+  return new Promise((res) => {
+    if (!idb) return res(null);
+    try {
+      const tx = idb.transaction('kv', 'readonly');
+      const q = tx.objectStore('kv').get(key);
+      q.onsuccess = () => res(q.result == null ? null : q.result);
+      q.onerror = () => res(null);
+    } catch { res(null); }
+  });
+}
+function idbSet(key, val) {
+  if (!idb) { try { localStorage.setItem(key, JSON.stringify(val)); } catch {} return; }
+  try { const tx = idb.transaction('kv', 'readwrite'); tx.objectStore('kv').put(val, key); } catch {}
+}
+function scheduleSave(key) {
+  dirty.add(key);
+  if (flushTimer) return;
+  flushTimer = setTimeout(flush, 250);
+}
+function flush() {
+  flushTimer = null;
+  if (dirty.has('msgs')) idbSet(K.msgs, msgs);
+  if (dirty.has('unread')) idbSet(K.unread, unread);
+  if (dirty.has('moments')) idbSet(K.moments, moments);
+  if (dirty.has('notes')) idbSet(K.notes, notes);
+  if (dirty.has('todos')) idbSet(K.todos, todos);
+  dirty.clear();
+}
+
+let msgs = {};
+let unread = {};
+let moments = [];
+let notes = [];
+let todos = [];
+const saveMsgs = () => scheduleSave('msgs');
+const saveUnread = () => scheduleSave('unread');
+const saveMoments = () => scheduleSave('moments');
+const saveNotes = () => scheduleSave('notes');
+const saveTodos = () => scheduleSave('todos');
+
+async function loadStore() {
+  idb = await openDb();
+  const pick = async (key, legacy) => {
+    const v = await idbGet(key);
+    if (v != null) return v;
+    return lsGet(legacy, undefined) ?? (Array.isArray([]) ? null : null);
+  };
+  msgs = (await idbGet(K.msgs)) ?? lsGet(K.msgs, {}) ?? {};
+  unread = (await idbGet(K.unread)) ?? lsGet(K.unread, {}) ?? {};
+  moments = (await idbGet(K.moments)) ?? lsGet(K.moments, []) ?? [];
+  notes = (await idbGet(K.notes)) ?? lsGet(K.notes, []) ?? [];
+  todos = (await idbGet(K.todos)) ?? lsGet(K.todos, []) ?? [];
+  // 首次迁移：把 localStorage 的旧数据写进 IDB
+  if (idb) { idbSet(K.msgs, msgs); idbSet(K.moments, moments); idbSet(K.notes, notes); idbSet(K.todos, todos); }
+}
 
 /* ---------- 宿主 ---------- */
 const host = document.createElement('div');
@@ -24,7 +83,7 @@ host.id = 'mp-host';
 host.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;width:100%;height:100%;z-index:2147483000;display:none;background:#EDEDED;';
 document.body.appendChild(host);
 const shadow = host.attachShadow({ mode: 'open' });
-shadow.innerHTML = '<style>' + ".app{position:fixed;top:0;left:0;right:0;bottom:0;width:100vw;height:100vh;display:flex;flex-direction:column;background:#EDEDED;color:#000;font-family:-apple-system,\"PingFang SC\",\"Noto Sans SC\",sans-serif;font-size:17px;overflow:hidden}.status{height:24px;flex:0 0 auto}.hd{height:44px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;position:relative;font-size:17px;font-weight:600}.hd .left,.hd .right{position:absolute;top:0;height:44px;display:flex;align-items:center;gap:18px}.hd .left{left:14px}.hd .right{right:14px}.hd svg{width:24px;height:24px;display:block}.body{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#EDEDED}.tabbar{height:56px;flex:0 0 auto;display:flex;background:#F7F7F7;border-top:0.5px solid rgba(0,0,0,.12)}.tabbar .t{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10px;color:#7a7a7a;position:relative}.tabbar .t.on{color:#07C160}.tabbar svg{width:26px;height:26px}.badge{position:absolute;top:4px;left:50%;margin-left:4px;min-width:16px;height:16px;border-radius:8px;background:#FA5151;color:#fff;font-size:10px;display:flex;align-items:center;justify-content:center;padding:0 4px}.row{display:flex;align-items:center;padding:10px 14px;background:#fff;border-bottom:.5px solid rgba(0,0,0,.08);gap:12px}.row:active{background:#e5e5e5}.av{width:48px;height:48px;border-radius:6px;object-fit:cover;background:#ddd;flex:0 0 auto}.av.sm{width:40px;height:40px}.av.lg{width:64px;height:64px;border-radius:8px}.rmain{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}.rtop{display:flex;justify-content:space-between;align-items:baseline}.rname{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rtime{font-size:12px;color:#b2b2b2;flex:0 0 auto;margin-left:8px}.rmsg{font-size:14px;color:#999;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.unread{min-width:18px;height:18px;border-radius:9px;background:#FA5151;color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center;padding:0 5px;flex:0 0 auto}.sechead{padding:8px 14px;font-size:13px;color:#888;background:#EDEDED}.list{background:#fff}.me-head{display:flex;gap:14px;padding:22px 16px 16px;background:#fff}.me-name{font-size:20px;font-weight:600}.me-id{font-size:14px;color:#8a8a8a;margin-top:6px}.chat{flex:1 1 auto;overflow-y:auto;padding:10px 10px 14px;background:#EDEDED}.day{text-align:center;font-size:12px;color:#b2b2b2;margin:10px 0}.msg{display:flex;gap:8px;margin-bottom:14px;align-items:flex-start}.msg.me{flex-direction:row-reverse}.msg .av{width:40px;height:40px;border-radius:4px}.bub{max-width:68%;padding:9px 12px;border-radius:4px;background:#fff;font-size:16px;line-height:1.45;word-break:break-word}.msg.me .bub{background:#95EC69}.bub img{max-width:200px;display:block;border-radius:4px}.msg-img img{max-width:190px;display:block;border-radius:6px}.bub.failed{background:#ffecec;color:#c33}.typing{color:#999;font-size:14px}.inputbar{flex:0 0 auto;display:flex;gap:8px;padding:8px 10px;background:#F7F7F7;border-top:.5px solid rgba(0,0,0,.12);align-items:flex-end}.input{flex:1;min-height:36px;max-height:100px;padding:8px 10px;border-radius:4px;border:none;outline:none;font-size:16px;background:#fff;resize:none}.send{background:#07C160;color:#fff;border:none;border-radius:4px;padding:9px 14px;font-size:15px}.plus{width:34px;height:34px;border-radius:50%;background:#fff;border:none;font-size:20px;line-height:1}.empty{padding:80px 20px;text-align:center;color:#b2b2b2;font-size:14px}.sheet{position:absolute;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;z-index:5}.sheet .box{width:100%;background:#f7f7f7;border-radius:12px 12px 0 0;overflow:hidden}.sheet .it{padding:16px;text-align:center;background:#fff;border-bottom:.5px solid #eee;font-size:17px}.sheet .cancel{padding:16px;text-align:center;background:#fff;color:#888}.searchbar{padding:8px 12px;background:#EDEDED}.searchbar input{width:100%;padding:8px 10px;border-radius:6px;border:none;background:#fff;font-size:15px}.gal{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:3px}.gal img{width:100%;aspect-ratio:1/1;object-fit:cover}.composer{padding:10px 12px;background:#fff;display:flex;flex-direction:column;gap:8px;border-bottom:8px solid #EDEDED}.composer .send{align-self:flex-end}.pf-head{display:flex;gap:16px;padding:24px 16px;background:#fff;align-items:center;border-bottom:8px solid #EDEDED}.pf-name{font-size:22px;font-weight:600}.pf-line{font-size:14px;color:#8a8a8a;margin-top:5px}.pf-desc{padding:12px 16px;background:#fff;font-size:15px;line-height:1.6;white-space:pre-wrap;color:#333}.pf-thumbs{display:flex;gap:4px;margin-left:auto}.pf-thumbs img,.pf-thumbs .ph{width:40px;height:40px;border-radius:4px;object-fit:cover;background:#f0f0f0}.post{background:#fff;padding:14px 14px 10px;border-bottom:1px solid #f0f0f0}.post-head{display:flex;gap:10px;align-items:center}.post-text{margin:8px 0 6px;font-size:16px;line-height:1.5;white-space:pre-wrap}.post-imgs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:6px 0}.post-imgs img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:4px}.post-actions{display:flex;gap:22px;color:#576B95;font-size:14px;padding-top:4px}.like.on{color:#FA5151}.cmts{margin-top:8px;background:#f7f7f7;border-radius:4px;padding:8px;font-size:14px;line-height:1.7}.cmt b{color:#576B95;font-weight:600}" + '</style><div class="app" id="app"></div>';
+shadow.innerHTML = '<style>' + ".app{position:fixed;top:0;left:0;right:0;bottom:0;width:100vw;height:100vh;display:flex;flex-direction:column;background:#EDEDED;color:#000;font-family:-apple-system,\"PingFang SC\",\"Noto Sans SC\",sans-serif;font-size:17px;overflow:hidden}.status{height:24px;flex:0 0 auto}.hd{height:44px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;position:relative;font-size:17px;font-weight:600}.hd .left,.hd .right{position:absolute;top:0;height:44px;display:flex;align-items:center;gap:18px}.hd .left{left:14px}.hd .right{right:14px}.hd svg{width:24px;height:24px;display:block}.body{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#EDEDED}.tabbar{height:56px;flex:0 0 auto;display:flex;background:#F7F7F7;border-top:0.5px solid rgba(0,0,0,.12)}.tabbar .t{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10px;color:#7a7a7a;position:relative}.tabbar .t.on{color:#07C160}.tabbar svg{width:26px;height:26px}.badge{position:absolute;top:4px;left:50%;margin-left:4px;min-width:16px;height:16px;border-radius:8px;background:#FA5151;color:#fff;font-size:10px;display:flex;align-items:center;justify-content:center;padding:0 4px}.row{display:flex;align-items:center;padding:10px 14px;background:#fff;border-bottom:.5px solid rgba(0,0,0,.08);gap:12px}.row:active{background:#e5e5e5}.av{width:48px;height:48px;border-radius:6px;object-fit:cover;background:#ddd;flex:0 0 auto}.av.sm{width:40px;height:40px}.av.lg{width:64px;height:64px;border-radius:8px}.rmain{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}.rtop{display:flex;justify-content:space-between;align-items:baseline}.rname{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rtime{font-size:12px;color:#b2b2b2;flex:0 0 auto;margin-left:8px}.rmsg{font-size:14px;color:#999;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.unread{min-width:18px;height:18px;border-radius:9px;background:#FA5151;color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center;padding:0 5px;flex:0 0 auto}.sechead{padding:8px 14px;font-size:13px;color:#888;background:#EDEDED}.list{background:#fff}.me-head{display:flex;gap:14px;padding:22px 16px 16px;background:#fff}.me-name{font-size:20px;font-weight:600}.me-id{font-size:14px;color:#8a8a8a;margin-top:6px}.chat{flex:1 1 auto;overflow-y:auto;padding:10px 10px 14px;background:#EDEDED}.day{text-align:center;font-size:12px;color:#b2b2b2;margin:10px 0}.more{text-align:center;font-size:13px;color:#576B95;padding:8px 0}.msg{display:flex;gap:8px;margin-bottom:14px;align-items:flex-start}.msg.me{flex-direction:row-reverse}.msg .av{width:40px;height:40px;border-radius:4px}.bub{max-width:68%;padding:9px 12px;border-radius:4px;background:#fff;font-size:16px;line-height:1.45;word-break:break-word}.msg.me .bub{background:#95EC69}.bub img{max-width:200px;display:block;border-radius:4px}.msg-img img{max-width:190px;display:block;border-radius:6px}.bub.failed{background:#ffecec;color:#c33}.typing{color:#999;font-size:14px}.inputbar{flex:0 0 auto;display:flex;gap:8px;padding:8px 10px;background:#F7F7F7;border-top:.5px solid rgba(0,0,0,.12);align-items:flex-end}.input{flex:1;min-height:36px;max-height:100px;padding:8px 10px;border-radius:4px;border:none;outline:none;font-size:16px;background:#fff;resize:none}.send{background:#07C160;color:#fff;border:none;border-radius:4px;padding:9px 14px;font-size:15px}.plus{width:34px;height:34px;border-radius:50%;background:#fff;border:none;font-size:20px;line-height:1}.empty{padding:80px 20px;text-align:center;color:#b2b2b2;font-size:14px}.sheet{position:absolute;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;z-index:5}.sheet .box{width:100%;background:#f7f7f7;border-radius:12px 12px 0 0;overflow:hidden}.sheet .it{padding:16px;text-align:center;background:#fff;border-bottom:.5px solid #eee;font-size:17px}.sheet .cancel{padding:16px;text-align:center;background:#fff;color:#888}.searchbar{padding:8px 12px;background:#EDEDED}.searchbar input{width:100%;padding:8px 10px;border-radius:6px;border:none;background:#fff;font-size:15px}.gal{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:3px}.gal img{width:100%;aspect-ratio:1/1;object-fit:cover}.composer{padding:10px 12px;background:#fff;display:flex;flex-direction:column;gap:8px;border-bottom:8px solid #EDEDED}.composer .send{align-self:flex-end}.pf-head{display:flex;gap:16px;padding:24px 16px;background:#fff;align-items:center;border-bottom:8px solid #EDEDED}.pf-name{font-size:22px;font-weight:600}.pf-line{font-size:14px;color:#8a8a8a;margin-top:5px}.pf-desc{padding:12px 16px;background:#fff;font-size:15px;line-height:1.6;white-space:pre-wrap;color:#333}.pf-thumbs{display:flex;gap:4px;margin-left:auto}.pf-thumbs img,.pf-thumbs .ph{width:40px;height:40px;border-radius:4px;object-fit:cover;background:#f0f0f0}.post{background:#fff;padding:14px 14px 10px;border-bottom:1px solid #f0f0f0}.post-head{display:flex;gap:10px;align-items:center}.post-text{margin:8px 0 6px;font-size:16px;line-height:1.5;white-space:pre-wrap}.post-imgs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:6px 0}.post-imgs img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:4px}.post-actions{display:flex;gap:22px;color:#576B95;font-size:14px;padding-top:4px}.like.on{color:#FA5151}.cmts{margin-top:8px;background:#f7f7f7;border-radius:4px;padding:8px;font-size:14px;line-height:1.7}.cmt b{color:#576B95;font-weight:600}" + '</style><div class="app" id="app"></div>';
 
 const app = shadow.getElementById('app');
 let ctx = getContext();
@@ -34,6 +93,7 @@ let current = null;
 let page = null;
 let typing = false;
 let typingChat = null;
+const chatLimit = {};
 let query = '';
 
 /* ---------- 图标 ---------- */
@@ -173,7 +233,10 @@ function viewMe() {
 
 function viewChat(name) {
   const c = chars.find((x) => x.name === name) || { name: name };
-  const arr = msgs[name] || [];
+  const all = msgs[name] || [];
+  const limit = chatLimit[name] || 40;
+  const arr = all.slice(Math.max(0, all.length - limit));
+  const more = all.length > arr.length ? '<div class="more" id="chat-more">Load earlier messages</div>' : '';
   let lastDay = '';
   let html = '';
   for (const m of arr) {
@@ -230,11 +293,37 @@ function viewTodos() {
 function viewSettings() {
   const rows = [
     ['Export data', 'export'],
+    ['Import data', 'import'],
     ['Clear all data', 'clear'],
   ].map(([n, a]) => '<div class="row" data-set="' + a + '"><div class="rmain"><span class="rname">' + n + '</span></div><span style="opacity:.5">' + ICON.arrow + '</span></div>').join('');
   return '<div class="status"></div><div class="hd"><div class="left" id="h-back">' + ICON.back + '</div><span>设置</span></div>' +
     '<div class="body"><div class="list">' + rows + '</div>' +
     '<div style="padding:20px 16px;color:#999;font-size:13px;line-height:1.7">小手机 ' + APP_VERSION + '\n聊天记录保存在这台设备的浏览器里，不上传。</div></div>';
+}
+
+
+function importData() {
+  const inp = document.createElement('input');
+  inp.type = 'file';
+  inp.accept = 'application/json,.json';
+  inp.onchange = () => {
+    const f = inp.files[0]; if (!f) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      try {
+        const d = JSON.parse(String(rd.result));
+        if (d.msgs) msgs = d.msgs;
+        if (d.moments) moments = d.moments;
+        if (d.notes) notes = d.notes;
+        if (d.todos) todos = d.todos;
+        saveMsgs(); saveMoments(); saveNotes(); saveTodos();
+        alert('Imported');
+        render();
+      } catch (e) { alert('Bad file'); }
+    };
+    rd.readAsText(f);
+  };
+  inp.click();
 }
 
 function exportData() {
@@ -342,7 +431,7 @@ function bind() {
   const ta = app.querySelector('#todo-add');
   if (ta) ta.onclick = () => { const v = window.prompt('New task'); if (!v) return; todos.push({ id: 't' + Date.now(), text: v, done: false }); saveTodos(); render(); };
   app.querySelectorAll('[data-todo]').forEach((el) => { el.onclick = () => { const t = todos.find((x) => x.id === el.dataset.todo); if (!t) return; t.done = !t.done; saveTodos(); render(); }; });
-  app.querySelectorAll('[data-set]').forEach((el) => { el.onclick = () => { if (el.dataset.set === 'export') exportData(); else if (confirm('Clear chats, moments, notes and tasks? This cannot be undone.')) { msgs = {}; unread = {}; moments = []; notes = []; todos = []; saveMsgs(); saveUnread(); saveMoments(); saveNotes(); saveTodos(); render(); } }; });
+  app.querySelectorAll('[data-set]').forEach((el) => { el.onclick = () => { if (el.dataset.set === 'import') { importData(); return; } if (el.dataset.set === 'export') exportData(); else if (confirm('Clear chats, moments, notes and tasks? This cannot be undone.')) { msgs = {}; unread = {}; moments = []; notes = []; todos = []; saveMsgs(); saveUnread(); saveMoments(); saveNotes(); saveTodos(); render(); } }; });
   app.querySelectorAll('[data-like]').forEach((el) => { el.onclick = () => toggleLike(el.dataset.like); });
   app.querySelectorAll('[data-cmt]').forEach((el) => { el.onclick = () => addComment(el.dataset.cmt); });
   app.querySelectorAll('[data-del-post]').forEach((el) => { el.onclick = () => delPost(el.dataset.delPost); });
@@ -363,6 +452,19 @@ function bind() {
     const img = app.querySelector('#btn-img');
     if (img) img.onclick = pickImage;
     const sc = app.querySelector('#chat-scroll'); if (sc) sc.scrollTop = sc.scrollHeight;
+    const more = app.querySelector('#chat-more');
+    if (more) more.onclick = () => { chatLimit[current] = (chatLimit[current] || 40) + 40; render(); };
+    app.querySelectorAll('.bub[data-id]').forEach((b) => {
+      let t = null;
+      const start = () => { t = setTimeout(() => openSheet(b.dataset.id, b.textContent), 520); };
+      const stop = () => { if (t) clearTimeout(t); };
+      b.addEventListener('touchstart', start, { passive: true });
+      b.addEventListener('touchend', stop);
+      b.addEventListener('touchmove', stop);
+      b.addEventListener('mousedown', start);
+      b.addEventListener('mouseup', stop);
+      b.addEventListener('mouseleave', stop);
+    });
     app.querySelectorAll('.bub.failed').forEach((b) => { b.onclick = () => retry(b.dataset.mid); });
   }
   const momSend = app.querySelector('#mom-send');
@@ -412,7 +514,7 @@ async function retry() {
 function notifyLock(text) {
   try { fetch('http://127.0.0.1:8899/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: text, contact: current }) }).catch(() => {}); } catch {}
 }
-function push(name, m) { msgs[name] = msgs[name] || []; msgs[name].push(m); saveMsgs(); }
+function push(name, m) { if (!m.id) m.id = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); msgs[name] = msgs[name] || []; msgs[name].push(m); saveMsgs(); }
 
 async function gen(name) {
   const c = chars.find((x) => x.name === name) || {};
@@ -469,6 +571,44 @@ async function proactive() {
   } catch (e) { LOG('proactive fail', e); }
 }
 
+
+/* ---------- 键盘适配 ---------- */
+function fitViewport() {
+  const vv = window.visualViewport;
+  if (!vv) return;
+  const h = Math.round(vv.height);
+  app.style.height = h + 'px';
+  app.style.top = Math.round(vv.offsetTop) + 'px';
+  app.style.bottom = 'auto';
+  const sc = app.querySelector('#chat-scroll');
+  if (sc) sc.scrollTop = sc.scrollHeight;
+}
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', fitViewport);
+  window.visualViewport.addEventListener('scroll', fitViewport);
+}
+
+
+/* ---------- 长按菜单 ---------- */
+function openSheet(id, text) {
+  const old = app.querySelector('.sheet'); if (old) old.remove();
+  const wrap = document.createElement('div');
+  wrap.className = 'sheet';
+  wrap.innerHTML = '<div class="box"><div class="it" id="sh-copy">Copy</div><div class="it" id="sh-del" style="color:#FA5151">Delete</div><div class="cancel" id="sh-cancel">Cancel</div></div>';
+  wrap.onclick = (e) => { if (e.target === wrap) wrap.remove(); };
+  app.appendChild(wrap);
+  wrap.querySelector('#sh-copy').onclick = () => {
+    try { navigator.clipboard.writeText(String(text || '')); } catch {}
+    wrap.remove();
+  };
+  wrap.querySelector('#sh-del').onclick = () => {
+    const name = current;
+    if (name && msgs[name]) { msgs[name] = msgs[name].filter((x) => x.id !== id); saveMsgs(); }
+    wrap.remove(); render();
+  };
+  wrap.querySelector('#sh-cancel').onclick = () => wrap.remove();
+}
+
 /* ---------- 入口 ---------- */
 
 function sanitizeStore() {
@@ -487,11 +627,13 @@ function sanitizeStore() {
   if (changed) { saveMsgs(); saveMoments(); }
 }
 
-function openPhone() {
+async function openPhone() {
   ctx = getContext();
   chars = (ctx.characters || []).map((c) => ({ name: c.name, avatar: c.avatar, data: c }));
   msgs = lsGet(K.msgs, {}); unread = lsGet(K.unread, {}); moments = lsGet(K.moments, []);
+  await loadStore();
   sanitizeStore();
+  fitViewport();
   host.style.display = 'block'; current = null; page = null; tab = 'weixin'; render();
   setTimeout(() => proactive(), 1500);
 }
