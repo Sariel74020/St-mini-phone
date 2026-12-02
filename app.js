@@ -1,8 +1,8 @@
 import { getContext } from '../../../extensions.js';
 
-const APP_VERSION = '0.6.2';
+const APP_VERSION = '0.7.0';
 const LOG = (...a) => console.log('[mini-phone]', ...a);
-const K = { msgs: 'mp_v3_msgs', unread: 'mp_v3_unread', moments: 'mp_v3_moments' };
+const K = { msgs: 'mp_v3_msgs', unread: 'mp_v3_unread', moments: 'mp_v3_moments', notes: 'mp_v3_notes', todos: 'mp_v3_todos' };
 
 function lsGet(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } }
 function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { LOG('storage full', e); } }
@@ -10,9 +10,13 @@ function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch
 let msgs = lsGet(K.msgs, {});
 let unread = lsGet(K.unread, {});
 let moments = lsGet(K.moments, []);
+let notes = lsGet(K.notes, []);
+let todos = lsGet(K.todos, []);
 const saveMsgs = () => lsSet(K.msgs, msgs);
 const saveUnread = () => lsSet(K.unread, unread);
 const saveMoments = () => lsSet(K.moments, moments);
+const saveNotes = () => lsSet(K.notes, notes);
+const saveTodos = () => lsSet(K.todos, todos);
 
 /* ---------- 宿主 ---------- */
 const host = document.createElement('div');
@@ -20,7 +24,7 @@ host.id = 'mp-host';
 host.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;width:100%;height:100%;z-index:2147483000;display:none;background:#EDEDED;';
 document.body.appendChild(host);
 const shadow = host.attachShadow({ mode: 'open' });
-shadow.innerHTML = '<style>' + ".app{position:fixed;top:0;left:0;right:0;bottom:0;width:100vw;height:100vh;display:flex;flex-direction:column;background:#EDEDED;color:#000;font-family:-apple-system,\"PingFang SC\",\"Noto Sans SC\",sans-serif;font-size:17px;overflow:hidden}.status{height:24px;flex:0 0 auto}.hd{height:44px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;position:relative;font-size:17px;font-weight:600}.hd .left,.hd .right{position:absolute;top:0;height:44px;display:flex;align-items:center;gap:18px}.hd .left{left:14px}.hd .right{right:14px}.hd svg{width:24px;height:24px;display:block}.body{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#EDEDED}.tabbar{height:56px;flex:0 0 auto;display:flex;background:#F7F7F7;border-top:0.5px solid rgba(0,0,0,.12)}.tabbar .t{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10px;color:#7a7a7a;position:relative}.tabbar .t.on{color:#07C160}.tabbar svg{width:26px;height:26px}.badge{position:absolute;top:4px;left:50%;margin-left:4px;min-width:16px;height:16px;border-radius:8px;background:#FA5151;color:#fff;font-size:10px;display:flex;align-items:center;justify-content:center;padding:0 4px}.row{display:flex;align-items:center;padding:10px 14px;background:#fff;border-bottom:.5px solid rgba(0,0,0,.08);gap:12px}.row:active{background:#e5e5e5}.av{width:48px;height:48px;border-radius:6px;object-fit:cover;background:#ddd;flex:0 0 auto}.av.sm{width:40px;height:40px}.av.lg{width:64px;height:64px;border-radius:8px}.rmain{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}.rtop{display:flex;justify-content:space-between;align-items:baseline}.rname{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rtime{font-size:12px;color:#b2b2b2;flex:0 0 auto;margin-left:8px}.rmsg{font-size:14px;color:#999;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.unread{min-width:18px;height:18px;border-radius:9px;background:#FA5151;color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center;padding:0 5px;flex:0 0 auto}.sechead{padding:8px 14px;font-size:13px;color:#888;background:#EDEDED}.list{background:#fff}.me-head{display:flex;gap:14px;padding:22px 16px 16px;background:#fff}.me-name{font-size:20px;font-weight:600}.me-id{font-size:14px;color:#8a8a8a;margin-top:6px}.chat{flex:1 1 auto;overflow-y:auto;padding:10px 10px 14px;background:#EDEDED}.day{text-align:center;font-size:12px;color:#b2b2b2;margin:10px 0}.msg{display:flex;gap:8px;margin-bottom:14px;align-items:flex-start}.msg.me{flex-direction:row-reverse}.msg .av{width:40px;height:40px;border-radius:4px}.bub{max-width:68%;padding:9px 12px;border-radius:4px;background:#fff;font-size:16px;line-height:1.45;word-break:break-word}.msg.me .bub{background:#95EC69}.bub img{max-width:200px;display:block;border-radius:4px}.msg-img img{max-width:190px;display:block;border-radius:6px}.bub.failed{background:#ffecec;color:#c33}.typing{color:#999;font-size:14px}.inputbar{flex:0 0 auto;display:flex;gap:8px;padding:8px 10px;background:#F7F7F7;border-top:.5px solid rgba(0,0,0,.12);align-items:flex-end}.input{flex:1;min-height:36px;max-height:100px;padding:8px 10px;border-radius:4px;border:none;outline:none;font-size:16px;background:#fff;resize:none}.send{background:#07C160;color:#fff;border:none;border-radius:4px;padding:9px 14px;font-size:15px}.plus{width:34px;height:34px;border-radius:50%;background:#fff;border:none;font-size:20px;line-height:1}.empty{padding:80px 20px;text-align:center;color:#b2b2b2;font-size:14px}.sheet{position:absolute;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;z-index:5}.sheet .box{width:100%;background:#f7f7f7;border-radius:12px 12px 0 0;overflow:hidden}.sheet .it{padding:16px;text-align:center;background:#fff;border-bottom:.5px solid #eee;font-size:17px}.sheet .cancel{padding:16px;text-align:center;background:#fff;color:#888}.searchbar{padding:8px 12px;background:#EDEDED}.searchbar input{width:100%;padding:8px 10px;border-radius:6px;border:none;background:#fff;font-size:15px}.composer{padding:10px 12px;background:#fff;display:flex;flex-direction:column;gap:8px;border-bottom:8px solid #EDEDED}.composer .send{align-self:flex-end}.pf-head{display:flex;gap:16px;padding:24px 16px;background:#fff;align-items:center;border-bottom:8px solid #EDEDED}.pf-name{font-size:22px;font-weight:600}.pf-line{font-size:14px;color:#8a8a8a;margin-top:5px}.pf-desc{padding:12px 16px;background:#fff;font-size:15px;line-height:1.6;white-space:pre-wrap;color:#333}.pf-thumbs{display:flex;gap:4px;margin-left:auto}.pf-thumbs img,.pf-thumbs .ph{width:40px;height:40px;border-radius:4px;object-fit:cover;background:#f0f0f0}.post{background:#fff;padding:14px 14px 10px;border-bottom:1px solid #f0f0f0}.post-head{display:flex;gap:10px;align-items:center}.post-text{margin:8px 0 6px;font-size:16px;line-height:1.5;white-space:pre-wrap}.post-imgs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:6px 0}.post-imgs img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:4px}.post-actions{display:flex;gap:22px;color:#576B95;font-size:14px;padding-top:4px}.like.on{color:#FA5151}.cmts{margin-top:8px;background:#f7f7f7;border-radius:4px;padding:8px;font-size:14px;line-height:1.7}.cmt b{color:#576B95;font-weight:600}" + '</style><div class="app" id="app"></div>';
+shadow.innerHTML = '<style>' + ".app{position:fixed;top:0;left:0;right:0;bottom:0;width:100vw;height:100vh;display:flex;flex-direction:column;background:#EDEDED;color:#000;font-family:-apple-system,\"PingFang SC\",\"Noto Sans SC\",sans-serif;font-size:17px;overflow:hidden}.status{height:24px;flex:0 0 auto}.hd{height:44px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;position:relative;font-size:17px;font-weight:600}.hd .left,.hd .right{position:absolute;top:0;height:44px;display:flex;align-items:center;gap:18px}.hd .left{left:14px}.hd .right{right:14px}.hd svg{width:24px;height:24px;display:block}.body{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#EDEDED}.tabbar{height:56px;flex:0 0 auto;display:flex;background:#F7F7F7;border-top:0.5px solid rgba(0,0,0,.12)}.tabbar .t{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10px;color:#7a7a7a;position:relative}.tabbar .t.on{color:#07C160}.tabbar svg{width:26px;height:26px}.badge{position:absolute;top:4px;left:50%;margin-left:4px;min-width:16px;height:16px;border-radius:8px;background:#FA5151;color:#fff;font-size:10px;display:flex;align-items:center;justify-content:center;padding:0 4px}.row{display:flex;align-items:center;padding:10px 14px;background:#fff;border-bottom:.5px solid rgba(0,0,0,.08);gap:12px}.row:active{background:#e5e5e5}.av{width:48px;height:48px;border-radius:6px;object-fit:cover;background:#ddd;flex:0 0 auto}.av.sm{width:40px;height:40px}.av.lg{width:64px;height:64px;border-radius:8px}.rmain{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}.rtop{display:flex;justify-content:space-between;align-items:baseline}.rname{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rtime{font-size:12px;color:#b2b2b2;flex:0 0 auto;margin-left:8px}.rmsg{font-size:14px;color:#999;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.unread{min-width:18px;height:18px;border-radius:9px;background:#FA5151;color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center;padding:0 5px;flex:0 0 auto}.sechead{padding:8px 14px;font-size:13px;color:#888;background:#EDEDED}.list{background:#fff}.me-head{display:flex;gap:14px;padding:22px 16px 16px;background:#fff}.me-name{font-size:20px;font-weight:600}.me-id{font-size:14px;color:#8a8a8a;margin-top:6px}.chat{flex:1 1 auto;overflow-y:auto;padding:10px 10px 14px;background:#EDEDED}.day{text-align:center;font-size:12px;color:#b2b2b2;margin:10px 0}.msg{display:flex;gap:8px;margin-bottom:14px;align-items:flex-start}.msg.me{flex-direction:row-reverse}.msg .av{width:40px;height:40px;border-radius:4px}.bub{max-width:68%;padding:9px 12px;border-radius:4px;background:#fff;font-size:16px;line-height:1.45;word-break:break-word}.msg.me .bub{background:#95EC69}.bub img{max-width:200px;display:block;border-radius:4px}.msg-img img{max-width:190px;display:block;border-radius:6px}.bub.failed{background:#ffecec;color:#c33}.typing{color:#999;font-size:14px}.inputbar{flex:0 0 auto;display:flex;gap:8px;padding:8px 10px;background:#F7F7F7;border-top:.5px solid rgba(0,0,0,.12);align-items:flex-end}.input{flex:1;min-height:36px;max-height:100px;padding:8px 10px;border-radius:4px;border:none;outline:none;font-size:16px;background:#fff;resize:none}.send{background:#07C160;color:#fff;border:none;border-radius:4px;padding:9px 14px;font-size:15px}.plus{width:34px;height:34px;border-radius:50%;background:#fff;border:none;font-size:20px;line-height:1}.empty{padding:80px 20px;text-align:center;color:#b2b2b2;font-size:14px}.sheet{position:absolute;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;z-index:5}.sheet .box{width:100%;background:#f7f7f7;border-radius:12px 12px 0 0;overflow:hidden}.sheet .it{padding:16px;text-align:center;background:#fff;border-bottom:.5px solid #eee;font-size:17px}.sheet .cancel{padding:16px;text-align:center;background:#fff;color:#888}.searchbar{padding:8px 12px;background:#EDEDED}.searchbar input{width:100%;padding:8px 10px;border-radius:6px;border:none;background:#fff;font-size:15px}.gal{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:3px}.gal img{width:100%;aspect-ratio:1/1;object-fit:cover}.composer{padding:10px 12px;background:#fff;display:flex;flex-direction:column;gap:8px;border-bottom:8px solid #EDEDED}.composer .send{align-self:flex-end}.pf-head{display:flex;gap:16px;padding:24px 16px;background:#fff;align-items:center;border-bottom:8px solid #EDEDED}.pf-name{font-size:22px;font-weight:600}.pf-line{font-size:14px;color:#8a8a8a;margin-top:5px}.pf-desc{padding:12px 16px;background:#fff;font-size:15px;line-height:1.6;white-space:pre-wrap;color:#333}.pf-thumbs{display:flex;gap:4px;margin-left:auto}.pf-thumbs img,.pf-thumbs .ph{width:40px;height:40px;border-radius:4px;object-fit:cover;background:#f0f0f0}.post{background:#fff;padding:14px 14px 10px;border-bottom:1px solid #f0f0f0}.post-head{display:flex;gap:10px;align-items:center}.post-text{margin:8px 0 6px;font-size:16px;line-height:1.5;white-space:pre-wrap}.post-imgs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:6px 0}.post-imgs img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:4px}.post-actions{display:flex;gap:22px;color:#576B95;font-size:14px;padding-top:4px}.like.on{color:#FA5151}.cmts{margin-top:8px;background:#f7f7f7;border-radius:4px;padding:8px;font-size:14px;line-height:1.7}.cmt b{color:#576B95;font-weight:600}" + '</style><div class="app" id="app"></div>';
 
 const app = shadow.getElementById('app');
 let ctx = getContext();
@@ -158,8 +162,8 @@ function viewDiscover() {
 }
 
 function viewMe() {
-  const rows = ['Pay and Services', 'Favorites', 'My Posts', 'Works', 'Stores and Cards', 'Sticker Gallery', 'Settings']
-    .map((n) => '<div class="row"><div class="rmain"><span class="rname">' + n + '</span></div><span style="opacity:.5">' + ICON.arrow + '</span></div>').join('');
+  const rows = [['相册', 'album'], ['备忘录', 'notes'], ['待办', 'todos'], ['Pay and Services', ''], ['Favorites', ''], ['Settings', 'settings']]
+    .map(([n, a]) => '<div class="row" ' + (a ? 'data-act="' + a + '"' : '') + '><div class="rmain"><span class="rname">' + n + '</span></div><span style="opacity:.5">' + ICON.arrow + '</span></div>').join('');
   return header('Me', { search: false, plus: false }) +
     '<div class="body"><div class="me-head"><img class="av lg" src="' + myAvatar() + '" onerror="this.src=\'img/ai4.png\'">' +
     '<div><div class="me-name">' + esc(ctx.name1 || '我') + '</div><div class="me-id">Weixin ID: ' + esc('wxid_' + String(ctx.name1 || 'user').toLowerCase().replace(/\s+/g, '')) + '</div></div></div>' +
@@ -187,13 +191,67 @@ function viewChat(name) {
     '<div class="inputbar"><button class="plus" id="btn-img">＋</button><textarea class="input" id="chat-input" rows="1"></textarea><button class="send" id="chat-send">Send</button></div>';
 }
 
+
+/* ---------- 相册 ---------- */
+function allImages() {
+  const out = [];
+  for (const k of Object.keys(msgs)) {
+    for (const m of msgs[k]) if (m.kind === 'image' && m.dataUrl) out.push({ url: m.dataUrl, ts: m.ts, from: k });
+  }
+  for (const p of moments) for (const u of (p.images || [])) out.push({ url: u, ts: p.ts, from: p.author });
+  return out.sort((a, b) => b.ts - a.ts);
+}
+function viewAlbum() {
+  const imgs = allImages();
+  const grid = imgs.length ? '<div class="gal">' + imgs.map((i) => '<img src="' + i.url + '">').join('') + '</div>' : '<div class="empty">还没有图片</div>';
+  return '<div class="status"></div><div class="hd"><div class="left" id="h-back">' + ICON.back + '</div><span>相册</span></div><div class="body" style="background:#fff">' + grid + '</div>';
+}
+
+/* ---------- 备忘录 ---------- */
+function viewNotes() {
+  const list = notes.slice().sort((a, b) => b.ts - a.ts).map((n) =>
+    '<div class="row" data-note="' + n.id + '"><div class="rmain"><span class="rname">' + esc(n.text.split('\n')[0].slice(0, 24)) + '</span>' +
+    '<span class="rmsg">' + esc(n.text.slice(0, 40)) + '</span></div><span class="rtime">' + fmtTime(n.ts) + '</span></div>').join('');
+  return '<div class="status"></div><div class="hd"><div class="left" id="h-back">' + ICON.back + '</div><span>备忘录</span><div class="right"><span id="note-add">' + ICON.plus + '</span></div></div>' +
+    '<div class="body"><div class="list">' + (list || '<div class="empty">还没有备忘</div>') + '</div></div>';
+}
+
+/* ---------- 待办 ---------- */
+function viewTodos() {
+  const list = todos.map((t) =>
+    '<div class="row" data-todo="' + t.id + '"><span style="width:22px;text-align:center;font-size:18px;color:' + (t.done ? '#07C160' : '#c7c7c7') + '">' + (t.done ? '✓' : '○') + '</span>' +
+    '<div class="rmain"><span class="rname" style="' + (t.done ? 'color:#b2b2b2;text-decoration:line-through' : '') + '">' + esc(t.text) + '</span></div></div>').join('');
+  return '<div class="status"></div><div class="hd"><div class="left" id="h-back">' + ICON.back + '</div><span>待办</span><div class="right"><span id="todo-add">' + ICON.plus + '</span></div></div>' +
+    '<div class="body"><div class="list">' + (list || '<div class="empty">还没有待办</div>') + '</div></div>';
+}
+
+/* ---------- 设置 ---------- */
+function viewSettings() {
+  const rows = [
+    ['导出聊天数据', 'export'],
+    ['清空全部数据', 'clear'],
+  ].map(([n, a]) => '<div class="row" data-set="' + a + '"><div class="rmain"><span class="rname">' + n + '</span></div><span style="opacity:.5">' + ICON.arrow + '</span></div>').join('');
+  return '<div class="status"></div><div class="hd"><div class="left" id="h-back">' + ICON.back + '</div><span>设置</span></div>' +
+    '<div class="body"><div class="list">' + rows + '</div>' +
+    '<div style="padding:20px 16px;color:#999;font-size:13px;line-height:1.7">小手机 ' + APP_VERSION + '\n聊天记录保存在这台设备的浏览器里，不上传。</div></div>';
+}
+
+function exportData() {
+  const data = { version: APP_VERSION, exportedAt: new Date().toISOString(), msgs: msgs, moments: moments, notes: notes, todos: todos };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'mini-phone-backup.json';
+  a.click();
+}
+
 /* ---------- 朋友圈 ---------- */
 function viewMoments() {
   const list = moments.slice().sort((a, b) => b.ts - a.ts);
   const posts = list.map((p) => {
     const liked = (p.likes || []).includes(ctx.name1 || '我');
     const imgs = (p.images || []).length ? '<div class="post-imgs">' + p.images.map((u) => '<img src="' + u + '">').join('') + '</div>' : '';
-    const cmts = (p.comments || []).map((c) => '<div class="cmt"><b>' + esc(c.by) + '</b>' + (c.replyTo ? ' 回复 <b>' + esc(c.replyTo) + '</b>' : '') + '：' + esc(c.text) + '</div>').join('');
+    const cmts = (p.comments || []).map((c) => '<div class="cmt"><b>' + esc(c.by) + '</b>' + (c.replyTo ? ' 回复 <b>' + esc(c.replyTo) + '</b>' : '') + '：' + esc(c.text) + ' <span data-reply="' + p.id + '|' + esc(c.by) + '" style="color:#576B95;font-size:12px">回复</span></div>').join('');
     const likes = (p.likes || []).length ? '<div style="font-size:13px;color:#576B95;padding-top:4px">♥ ' + p.likes.map(esc).join('，') + '</div>' : '';
     return '<div class="post"><div class="post-head"><img class="av sm" src="' + (p.mine ? myAvatar() : esc(avatarOf(chars.find((c) => c.name === p.author)))) + '">' +
       '<div><div class="rname">' + esc(p.author) + '</div><div class="rtime">' + fmtDay(p.ts) + '</div></div>' +
@@ -258,6 +316,10 @@ async function aiReact() {
 function render() {
   let html;
   if (page === 'moments') html = viewMoments();
+  else if (page === 'album') html = viewAlbum();
+  else if (page === 'notes') html = viewNotes();
+  else if (page === 'todos') html = viewTodos();
+  else if (page === 'settings') html = viewSettings();
   else if (page && page.startsWith('profile:')) html = viewProfile(page.slice(8));
   else if (current) html = viewChat(current);
   else if (tab === 'weixin') html = viewWeixin();
@@ -272,10 +334,18 @@ function bind() {
   app.querySelectorAll('[data-tab]').forEach((el) => { el.onclick = () => { current = null; page = null; tab = el.dataset.tab; render(); }; });
   app.querySelectorAll('[data-open]').forEach((el) => { el.onclick = () => { const n = el.dataset.open; current = n; page = null; unread[n] = 0; delete unread[n]; saveUnread(); render(); }; });
   app.querySelectorAll('[data-profile]').forEach((el) => { el.onclick = () => { page = 'profile:' + el.dataset.profile; current = null; render(); }; });
-  app.querySelectorAll('[data-act="moments"]').forEach((el) => { el.onclick = () => { page = 'moments'; render(); aiReact(); }; });
+  app.querySelectorAll('[data-act]').forEach((el) => { el.onclick = () => { page = el.dataset.act; render(); if (page === 'moments') aiReact(); }; });
+  const na = app.querySelector('#note-add');
+  if (na) na.onclick = () => { const v = window.prompt('写点什么'); if (!v) return; notes.push({ id: 'n' + Date.now(), text: v, ts: Date.now() }); saveNotes(); render(); };
+  app.querySelectorAll('[data-note]').forEach((el) => { el.onclick = () => { const n = notes.find((x) => x.id === el.dataset.note); if (!n) return; const v = window.prompt('编辑备忘（清空=删除）', n.text); if (v === null) return; if (!v.trim()) notes = notes.filter((x) => x.id !== n.id); else n.text = v; saveNotes(); render(); }; });
+  const ta = app.querySelector('#todo-add');
+  if (ta) ta.onclick = () => { const v = window.prompt('新的待办'); if (!v) return; todos.push({ id: 't' + Date.now(), text: v, done: false }); saveTodos(); render(); };
+  app.querySelectorAll('[data-todo]').forEach((el) => { el.onclick = () => { const t = todos.find((x) => x.id === el.dataset.todo); if (!t) return; t.done = !t.done; saveTodos(); render(); }; });
+  app.querySelectorAll('[data-set]').forEach((el) => { el.onclick = () => { if (el.dataset.set === 'export') exportData(); else if (confirm('清空聊天、朋友圈、备忘、待办？不可恢复')) { msgs = {}; unread = {}; moments = []; notes = []; todos = []; saveMsgs(); saveUnread(); saveMoments(); saveNotes(); saveTodos(); render(); } }; });
   app.querySelectorAll('[data-like]').forEach((el) => { el.onclick = () => toggleLike(el.dataset.like); });
   app.querySelectorAll('[data-cmt]').forEach((el) => { el.onclick = () => addComment(el.dataset.cmt); });
   app.querySelectorAll('[data-del-post]').forEach((el) => { el.onclick = () => delPost(el.dataset.delPost); });
+  app.querySelectorAll('[data-reply]').forEach((el) => { el.onclick = () => { const [pid, who] = el.dataset.reply.split('|'); const v = window.prompt('回复 ' + who, ''); if (!v) return; const post = moments.find((x) => x.id === pid); if (!post) return; post.comments = post.comments || []; post.comments.push({ by: ctx.name1 || '我', text: v, ts: Date.now(), replyTo: who }); saveMoments(); render(); }; });
   const back = app.querySelector('#h-back');
   if (back) back.onclick = () => { if (page) { page = null; } else { current = null; } render(); };
   const more = app.querySelector('#pf-more');
