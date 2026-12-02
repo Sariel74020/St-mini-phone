@@ -1,6 +1,6 @@
 import { getContext } from '../../../extensions.js';
 
-const APP_VERSION = '1.3.2';
+const APP_VERSION = '1.4.0';
 const LOG = (...a) => console.log('[mini-phone]', ...a);
 const K = { cover: 'mp_v3_cover', wall: 'mp_v3_wall', status: 'mp_v3_status', stickers: 'mp_v3_stickers', msgs: 'mp_v3_msgs', unread: 'mp_v3_unread', moments: 'mp_v3_moments', notes: 'mp_v3_notes', todos: 'mp_v3_todos' };
 
@@ -717,16 +717,17 @@ const LOCK_APPS = [
 ];
 function notifyLock(text) {
   try {
-    const app = LOCK_APPS.find((a) => a.re.test(text));
-    if (!app) return;
+    const hits = LOCK_APPS.filter((a) => a.re.test(text));
+    if (!hits.length) return;
     const wants = /锁/.test(text) || /\d+\s*分钟/.test(text) || /(玩|刷|看)/.test(text) || /(不聊|不跟你|不理你|走了|去睡)/.test(text);
     if (!wants) return;
     const m = /(\d+)\s*分钟/.exec(text);
     const mins = m ? Number(m[1]) : 5;
+    const items = hits.map((a) => ({ pkg: a.pkg, mins: mins, name: a.name }));
     fetch('http://127.0.0.1:8899/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: text, pkg: app.pkg, mins: mins, name: app.name, contact: current }),
+      body: JSON.stringify({ text: text, items: items, contact: current }),
     }).catch(() => {});
   } catch (e) {}
 }
