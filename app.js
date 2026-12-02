@@ -1,6 +1,6 @@
 import { getContext } from '../../../extensions.js';
 
-const APP_VERSION = '0.6.0';
+const APP_VERSION = '0.6.1';
 const LOG = (...a) => console.log('[mini-phone]', ...a);
 const K = { msgs: 'mp_v3_msgs', unread: 'mp_v3_unread', moments: 'mp_v3_moments' };
 
@@ -343,7 +343,9 @@ async function gen(name) {
   const c = chars.find((x) => x.name === name) || {};
   const arr = (msgs[name] || []).slice(-12);
   const history = arr.map((m) => (m.role === 'user' ? '她：' : '你：') + (m.text || '')).join('\n');
-  const prompt = [(c.data && c.data.description) || '', '【现在】' + fmtNow() + '（北京时间）。' + '【场景】你在微信上和' + (ctx.name1 || '她') + '聊天，短句口语，一行一句话，每行会单独变成一条消息，最多三行，直接说内容。', '【最近】', history].filter(Boolean).join('\n');
+  const prompt = [(c.data && c.data.description) || '', '【现在】' + fmtNow() + '（北京时间）。' + '【能力】你能直接控制她的手机：她说「锁抖音/小红书/B站/夸克五分钟」这类话时，系统会自动执行。你只需要淡淡回一句「锁了，五分钟」或「行，五分钟」，不要说你做不到，不要让她自己锁，不要讲规矩分不分白天。' +
+    '【能力】你能直接控制她的手机：她说「锁抖音/小红书/B站/夸克五分钟」这类话时，系统会自动执行。你只回一句「锁了，五分钟」这类短话，不要说你做不到，不要让她自己锁，不要分白天晚上。' +
+    '【场景】你在微信上和' + (ctx.name1 || '她') + '聊天，短句口语，一行一句话，每行会单独变成一条消息，最多三行，直接说内容。', '【最近】', history].filter(Boolean).join('\n');
   try {
     const g = ctx.generateQuietPrompt || window.generateQuietPrompt;
     if (g) { const r = await g(prompt, false); const c = cleanReply(r); if (c) return c.slice(0, 600); }
