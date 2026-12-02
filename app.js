@@ -1,6 +1,6 @@
 import { getContext } from '../../../extensions.js';
 
-const APP_VERSION = '0.7.0';
+const APP_VERSION = '0.7.1';
 const LOG = (...a) => console.log('[mini-phone]', ...a);
 const K = { msgs: 'mp_v3_msgs', unread: 'mp_v3_unread', moments: 'mp_v3_moments', notes: 'mp_v3_notes', todos: 'mp_v3_todos' };
 
@@ -33,6 +33,7 @@ let tab = 'weixin';
 let current = null;
 let page = null;
 let typing = false;
+let typingChat = null;
 let query = '';
 
 /* ---------- 图标 ---------- */
@@ -119,21 +120,21 @@ function viewWeixin() {
   const rows = list.map((c) => {
     const last = lastOf(c.name);
     const u = unread[c.name] || 0;
-    const preview = last ? (last.kind === 'image' ? '[图片]' : esc(last.text).slice(0, 40)) : '开始聊天';
+    const preview = last ? (last.kind === 'image' ? '[图片]' : esc(last.text).slice(0, 40)) : 'Say hi';
     return '<div class="row" data-open="' + esc(c.name) + '"><img class="av" src="' + esc(avatarOf(c)) + '">' +
       '<div class="rmain"><div class="rtop"><span class="rname">' + esc(c.name) + '</span><span class="rtime">' + (last ? fmtTime(last.ts) : '') + '</span></div>' +
       '<div class="rmsg">' + preview + '</div></div>' + (u ? '<div class="unread">' + u + '</div>' : '') + '</div>';
   }).join('');
-  const searchBar = query !== '' || searchOpen ? '<div class="searchbar"><input id="search-input" value="' + esc(query) + '" placeholder="搜索"></div>' : '';
+  const searchBar = query !== '' || searchOpen ? '<div class="searchbar"><input id="search-input" value="' + esc(query) + '" placeholder="Search"></div>' : '';
   return header('Weixin' + (chars.length ? ' (' + totalUnread() + ')' : '')) + searchBar +
-    '<div class="body"><div class="list">' + (rows || '<div class="empty">没有会话</div>') + '</div></div>' + tabbar('weixin');
+    '<div class="body"><div class="list">' + (rows || '<div class="empty">No chats</div>') + '</div></div>' + tabbar('weixin');
 }
 
 function viewContacts() {
   const entries = [['New Friends', '#FA9D3B', G.up], ['Chats-Only Friends', '#FA9D3B', G.u], ['Group Chats', '#07C160', G.us], ['Tags', '#2782D7', G.tag], ['Official Accounts', '#2782D7', G.leaf], ['Service Accounts', '#2782D7', G.dia]];
   const sp = entries.map(([n, c, g]) => '<div class="row">' + sq(c, g) + '<div class="rmain"><span class="rname">' + n + '</span></div></div>').join('');
   const ppl = chars.map((c) => '<div class="row" data-profile="' + esc(c.name) + '"><img class="av sm" src="' + esc(avatarOf(c)) + '"><div class="rmain"><span class="rname">' + esc(c.name) + '</span></div></div>').join('');
-  return header('Contacts') + '<div class="body">' + sp + '<div class="sechead">Starred</div>' + (ppl || '<div class="empty">还没有角色卡</div>') + '</div>' + tabbar('contacts');
+  return header('Contacts') + '<div class="body">' + sp + '<div class="sechead">Starred</div>' + (ppl || '<div class="empty">No characters</div>') + '</div>' + tabbar('contacts');
 }
 
 function viewProfile(name) {
@@ -162,7 +163,7 @@ function viewDiscover() {
 }
 
 function viewMe() {
-  const rows = [['相册', 'album'], ['备忘录', 'notes'], ['待办', 'todos'], ['Pay and Services', ''], ['Favorites', ''], ['Settings', 'settings']]
+  const rows = [['Album', 'album'], ['Notes', 'notes'], ['To-do', 'todos'], ['Pay and Services', ''], ['Favorites', ''], ['Settings', 'settings']]
     .map(([n, a]) => '<div class="row" ' + (a ? 'data-act="' + a + '"' : '') + '><div class="rmain"><span class="rname">' + n + '</span></div><span style="opacity:.5">' + ICON.arrow + '</span></div>').join('');
   return header('Me', { search: false, plus: false }) +
     '<div class="body"><div class="me-head"><img class="av lg" src="' + myAvatar() + '" onerror="this.src=\'img/ai4.png\'">' +
@@ -183,9 +184,9 @@ function viewChat(name) {
     const body = isImg ? '<img src="' + m.dataUrl + '">' : esc(m.text);
     html += '<div class="msg ' + (me ? 'me' : '') + '"><img class="av" src="' + (me ? myAvatar() : esc(avatarOf(c))) + '">' +
       (isImg ? '<div class="msg-img">' + body + '</div>'
-        : '<div class="bub ' + (m.failed ? 'failed' : '') + '" data-mid="' + (m.id || '') + '">' + body + (m.failed ? '<div style="font-size:12px">发送失败，点此重试</div>' : '') + '</div>') + '</div>';
+        : '<div class="bub ' + (m.failed ? 'failed' : '') + '" data-mid="' + (m.id || '') + '">' + body + (m.failed ? '<div style="font-size:12px">Failed, tap to retry</div>' : '') + '</div>') + '</div>';
   }
-  if (typing) html += '<div class="msg"><img class="av" src="' + esc(avatarOf(c)) + '"><div class="bub typing">正在输入…</div></div>';
+  if (typing) html += '<div class="msg"><img class="av" src="' + esc(avatarOf(c)) + '"><div class="bub typing">typing...</div></div>';
   return '<div class="status"></div><div class="hd"><div class="left" id="h-back">' + ICON.back + '</div><span>' + esc(name) + '</span></div>' +
     '<div class="body" style="display:flex;flex-direction:column;overflow:hidden"><div class="chat" id="chat-scroll">' + html + '</div></div>' +
     '<div class="inputbar"><button class="plus" id="btn-img">＋</button><textarea class="input" id="chat-input" rows="1"></textarea><button class="send" id="chat-send">Send</button></div>';
@@ -203,8 +204,8 @@ function allImages() {
 }
 function viewAlbum() {
   const imgs = allImages();
-  const grid = imgs.length ? '<div class="gal">' + imgs.map((i) => '<img src="' + i.url + '">').join('') + '</div>' : '<div class="empty">还没有图片</div>';
-  return '<div class="status"></div><div class="hd"><div class="left" id="h-back">' + ICON.back + '</div><span>相册</span></div><div class="body" style="background:#fff">' + grid + '</div>';
+  const grid = imgs.length ? '<div class="gal">' + imgs.map((i) => '<img src="' + i.url + '">').join('') + '</div>' : '<div class="empty">No photos yet</div>';
+  return '<div class="status"></div><div class="hd"><div class="left" id="h-back">' + ICON.back + '</div><span>Album</span></div><div class="body" style="background:#fff">' + grid + '</div>';
 }
 
 /* ---------- 备忘录 ---------- */
@@ -213,7 +214,7 @@ function viewNotes() {
     '<div class="row" data-note="' + n.id + '"><div class="rmain"><span class="rname">' + esc(n.text.split('\n')[0].slice(0, 24)) + '</span>' +
     '<span class="rmsg">' + esc(n.text.slice(0, 40)) + '</span></div><span class="rtime">' + fmtTime(n.ts) + '</span></div>').join('');
   return '<div class="status"></div><div class="hd"><div class="left" id="h-back">' + ICON.back + '</div><span>备忘录</span><div class="right"><span id="note-add">' + ICON.plus + '</span></div></div>' +
-    '<div class="body"><div class="list">' + (list || '<div class="empty">还没有备忘</div>') + '</div></div>';
+    '<div class="body"><div class="list">' + (list || '<div class="empty">No notes yet</div>') + '</div></div>';
 }
 
 /* ---------- 待办 ---------- */
@@ -222,14 +223,14 @@ function viewTodos() {
     '<div class="row" data-todo="' + t.id + '"><span style="width:22px;text-align:center;font-size:18px;color:' + (t.done ? '#07C160' : '#c7c7c7') + '">' + (t.done ? '✓' : '○') + '</span>' +
     '<div class="rmain"><span class="rname" style="' + (t.done ? 'color:#b2b2b2;text-decoration:line-through' : '') + '">' + esc(t.text) + '</span></div></div>').join('');
   return '<div class="status"></div><div class="hd"><div class="left" id="h-back">' + ICON.back + '</div><span>待办</span><div class="right"><span id="todo-add">' + ICON.plus + '</span></div></div>' +
-    '<div class="body"><div class="list">' + (list || '<div class="empty">还没有待办</div>') + '</div></div>';
+    '<div class="body"><div class="list">' + (list || '<div class="empty">No tasks yet</div>') + '</div></div>';
 }
 
 /* ---------- 设置 ---------- */
 function viewSettings() {
   const rows = [
-    ['导出聊天数据', 'export'],
-    ['清空全部数据', 'clear'],
+    ['Export data', 'export'],
+    ['Clear all data', 'clear'],
   ].map(([n, a]) => '<div class="row" data-set="' + a + '"><div class="rmain"><span class="rname">' + n + '</span></div><span style="opacity:.5">' + ICON.arrow + '</span></div>').join('');
   return '<div class="status"></div><div class="hd"><div class="left" id="h-back">' + ICON.back + '</div><span>设置</span></div>' +
     '<div class="body"><div class="list">' + rows + '</div>' +
@@ -251,18 +252,18 @@ function viewMoments() {
   const posts = list.map((p) => {
     const liked = (p.likes || []).includes(ctx.name1 || '我');
     const imgs = (p.images || []).length ? '<div class="post-imgs">' + p.images.map((u) => '<img src="' + u + '">').join('') + '</div>' : '';
-    const cmts = (p.comments || []).map((c) => '<div class="cmt"><b>' + esc(c.by) + '</b>' + (c.replyTo ? ' 回复 <b>' + esc(c.replyTo) + '</b>' : '') + '：' + esc(c.text) + ' <span data-reply="' + p.id + '|' + esc(c.by) + '" style="color:#576B95;font-size:12px">回复</span></div>').join('');
+    const cmts = (p.comments || []).map((c) => '<div class="cmt"><b>' + esc(c.by) + '</b>' + (c.replyTo ? ' 回复 <b>' + esc(c.replyTo) + '</b>' : '') + '：' + esc(c.text) + ' <span data-reply="' + p.id + '|' + esc(c.by) + '" style="color:#576B95;font-size:12px">Reply</span></div>').join('');
     const likes = (p.likes || []).length ? '<div style="font-size:13px;color:#576B95;padding-top:4px">♥ ' + p.likes.map(esc).join('，') + '</div>' : '';
     return '<div class="post"><div class="post-head"><img class="av sm" src="' + (p.mine ? myAvatar() : esc(avatarOf(chars.find((c) => c.name === p.author)))) + '">' +
       '<div><div class="rname">' + esc(p.author) + '</div><div class="rtime">' + fmtDay(p.ts) + '</div></div>' +
-      (p.mine ? '<span data-del-post="' + p.id + '" style="margin-left:auto;color:#c33;font-size:13px">删除</span>' : '') + '</div>' +
+      (p.mine ? '<span data-del-post="' + p.id + '" style="margin-left:auto;color:#c33;font-size:13px">Delete</span>' : '') + '</div>' +
       '<div class="post-text">' + esc(p.text) + '</div>' + imgs +
       '<div class="post-actions"><span class="like ' + (liked ? 'on' : '') + '" data-like="' + p.id + '">' + (liked ? '♥' : '♡') + ' ' + ((p.likes || []).length || '') + '</span>' +
-      '<span data-cmt="' + p.id + '">💬 评论</span></div>' + likes + (cmts ? '<div class="cmts">' + cmts + '</div>' : '') + '</div>';
+      '<span data-cmt="' + p.id + '">💬 Comment</span></div>' + likes + (cmts ? '<div class="cmts">' + cmts + '</div>' : '') + '</div>';
   }).join('');
   return '<div class="status"></div><div class="hd"><div class="left" id="h-back">' + ICON.back + '</div><span>Moments</span><div class="right"><span id="mom-img">' + ICON.plus + '</span></div></div>' +
-    '<div class="body"><div class="composer"><textarea class="input" id="mom-input" rows="2" placeholder="这一刻的想法..."></textarea>' +
-    '<div id="mom-preview" class="post-imgs"></div><button class="send" id="mom-send">发表</button></div>' + (posts || '<div class="empty">还没有动态</div>') + '</div>';
+    '<div class="body"><div class="composer"><textarea class="input" id="mom-input" rows="2" placeholder="Say something..."></textarea>' +
+    '<div id="mom-preview" class="post-imgs"></div><button class="send" id="mom-send">Post</button></div>' + (posts || '<div class="empty">No moments yet</div>') + '</div>';
 }
 
 let momImages = [];
@@ -336,12 +337,12 @@ function bind() {
   app.querySelectorAll('[data-profile]').forEach((el) => { el.onclick = () => { page = 'profile:' + el.dataset.profile; current = null; render(); }; });
   app.querySelectorAll('[data-act]').forEach((el) => { el.onclick = () => { page = el.dataset.act; render(); if (page === 'moments') aiReact(); }; });
   const na = app.querySelector('#note-add');
-  if (na) na.onclick = () => { const v = window.prompt('写点什么'); if (!v) return; notes.push({ id: 'n' + Date.now(), text: v, ts: Date.now() }); saveNotes(); render(); };
-  app.querySelectorAll('[data-note]').forEach((el) => { el.onclick = () => { const n = notes.find((x) => x.id === el.dataset.note); if (!n) return; const v = window.prompt('编辑备忘（清空=删除）', n.text); if (v === null) return; if (!v.trim()) notes = notes.filter((x) => x.id !== n.id); else n.text = v; saveNotes(); render(); }; });
+  if (na) na.onclick = () => { const v = window.prompt('Write something'); if (!v) return; notes.push({ id: 'n' + Date.now(), text: v, ts: Date.now() }); saveNotes(); render(); };
+  app.querySelectorAll('[data-note]').forEach((el) => { el.onclick = () => { const n = notes.find((x) => x.id === el.dataset.note); if (!n) return; const v = window.prompt('Edit note (empty = delete)', n.text); if (v === null) return; if (!v.trim()) notes = notes.filter((x) => x.id !== n.id); else n.text = v; saveNotes(); render(); }; });
   const ta = app.querySelector('#todo-add');
-  if (ta) ta.onclick = () => { const v = window.prompt('新的待办'); if (!v) return; todos.push({ id: 't' + Date.now(), text: v, done: false }); saveTodos(); render(); };
+  if (ta) ta.onclick = () => { const v = window.prompt('New task'); if (!v) return; todos.push({ id: 't' + Date.now(), text: v, done: false }); saveTodos(); render(); };
   app.querySelectorAll('[data-todo]').forEach((el) => { el.onclick = () => { const t = todos.find((x) => x.id === el.dataset.todo); if (!t) return; t.done = !t.done; saveTodos(); render(); }; });
-  app.querySelectorAll('[data-set]').forEach((el) => { el.onclick = () => { if (el.dataset.set === 'export') exportData(); else if (confirm('清空聊天、朋友圈、备忘、待办？不可恢复')) { msgs = {}; unread = {}; moments = []; notes = []; todos = []; saveMsgs(); saveUnread(); saveMoments(); saveNotes(); saveTodos(); render(); } }; });
+  app.querySelectorAll('[data-set]').forEach((el) => { el.onclick = () => { if (el.dataset.set === 'export') exportData(); else if (confirm('Clear chats, moments, notes and tasks? This cannot be undone.')) { msgs = {}; unread = {}; moments = []; notes = []; todos = []; saveMsgs(); saveUnread(); saveMoments(); saveNotes(); saveTodos(); render(); } }; });
   app.querySelectorAll('[data-like]').forEach((el) => { el.onclick = () => toggleLike(el.dataset.like); });
   app.querySelectorAll('[data-cmt]').forEach((el) => { el.onclick = () => addComment(el.dataset.cmt); });
   app.querySelectorAll('[data-del-post]').forEach((el) => { el.onclick = () => delPost(el.dataset.delPost); });
@@ -378,14 +379,15 @@ function bind() {
 let searchOpen = false;
 async function doSend() {
   const input = app.querySelector('#chat-input'); if (!input || !current) return;
+  const chatName = current;
   const text = (input.value || '').trim(); if (!text) return;
   input.value = '';
-  push(current, { role: 'user', text: text, ts: Date.now() });
+  push(chatName, { role: 'user', text: text, ts: Date.now() });
   notifyLock(text);
   render();
-  typing = true; render();
-  const r = await gen(current);
-  typing = false;
+  typing = true; typingChat = chatName; render();
+  const r = await gen(chatName);
+  typing = false; typingChat = null;
   if (r) {
     const parts = r.split(/\n+/).map((x) => x.trim()).filter(Boolean).slice(0, 5);
     for (let i = 0; i < parts.length; i++) {
@@ -394,7 +396,7 @@ async function doSend() {
       if (i < parts.length - 1) await new Promise((res) => setTimeout(res, 420));
     }
   } else {
-    push(current, { role: 'char', text: '（发送失败）', ts: Date.now(), failed: true });
+    push(current, { role: 'char', text: '(failed)', ts: Date.now(), failed: true });
     render();
   }
 }
@@ -445,6 +447,28 @@ function pickMomentImage() {
   inp.click();
 }
 
+
+/* ---------- 主动消息 ---------- */
+let lastProactive = 0;
+async function proactive() {
+  if (Date.now() - lastProactive < 3 * 60 * 1000) return;
+  lastProactive = Date.now();
+  const c = chars[0]; if (!c) return;
+  const g = ctx.generateQuietPrompt || window.generateQuietPrompt; if (!g) return;
+  const last = lastOf(c.name);
+  if (last && Date.now() - last.ts < 2 * 3600000) return;
+  try {
+    const prompt = [(c.data && c.data.description) || '',
+      '【现在】' + fmtNow() + '（北京时间）。',
+      '【场景】你想起她了，主动在微信上发一条消息找她。一句话，20字内，只输出这句话，不要动作描写。'].filter(Boolean).join('\n');
+    const r = cleanReply(await g(prompt, false)).slice(0, 40);
+    if (!r) return;
+    push(c.name, { role: 'char', text: r, ts: Date.now() });
+    unread[c.name] = (unread[c.name] || 0) + 1; saveUnread();
+    render();
+  } catch (e) { LOG('proactive fail', e); }
+}
+
 /* ---------- 入口 ---------- */
 
 function sanitizeStore() {
@@ -469,6 +493,7 @@ function openPhone() {
   msgs = lsGet(K.msgs, {}); unread = lsGet(K.unread, {}); moments = lsGet(K.moments, []);
   sanitizeStore();
   host.style.display = 'block'; current = null; page = null; tab = 'weixin'; render();
+  setTimeout(() => proactive(), 1500);
 }
 function mount() {
   const menu = document.getElementById('extensionsMenu');
