@@ -1,6 +1,6 @@
 import { getContext } from '../../../extensions.js';
 
-const APP_VERSION = '0.9.2';
+const APP_VERSION = '0.9.3';
 const LOG = (...a) => console.log('[mini-phone]', ...a);
 const K = { msgs: 'mp_v3_msgs', unread: 'mp_v3_unread', moments: 'mp_v3_moments', notes: 'mp_v3_notes', todos: 'mp_v3_todos' };
 
@@ -164,7 +164,7 @@ function cleanReply(t) {
 /* ---------- 页面 ---------- */
 function header(title, o) {
   o = o || {};
-  const left = o.back ? '<div class="left" id="h-back">' + ICON.back + '</div>' : '';
+  const left = o.back ? '<div class="left" id="h-back">' + ICON.back + '</div>' : (o.close ? '<div class="left" id="h-close" style="font-size:22px">✕</div>' : '');
   const right = '<div class="right">' + (o.search === false ? '' : '<span id="h-search">' + ICON.search + '</span>') + (o.plus === false ? '' : '<span id="h-plus">' + ICON.plus + '</span>') + '</div>';
   return '<div class="status"></div><div class="hd">' + left + '<span>' + esc(title) + '</span>' + right + '</div>';
 }
@@ -186,7 +186,7 @@ function viewWeixin() {
       '<div class="rmsg">' + preview + '</div></div>' + (u ? '<div class="unread">' + u + '</div>' : '') + '</div>';
   }).join('');
   const searchBar = query !== '' || searchOpen ? '<div class="searchbar"><input id="search-input" value="' + esc(query) + '" placeholder="Search"></div>' : '';
-  return header('Weixin' + (chars.length ? ' (' + totalUnread() + ')' : '')) + searchBar +
+  return header('Weixin' + (chars.length ? ' (' + totalUnread() + ')' : ''), { close: true }) + searchBar +
     '<div class="body"><div class="list">' + (rows || '<div class="empty">No chats</div>') + '</div></div>' + tabbar('weixin');
 }
 
@@ -194,7 +194,7 @@ function viewContacts() {
   const entries = [['New Friends', '#FA9D3B', G.up], ['Chats-Only Friends', '#FA9D3B', G.u], ['Group Chats', '#07C160', G.us], ['Tags', '#2782D7', G.tag], ['Official Accounts', '#2782D7', G.leaf], ['Service Accounts', '#2782D7', G.dia]];
   const sp = entries.map(([n, c, g]) => '<div class="row">' + sq(c, g) + '<div class="rmain"><span class="rname">' + n + '</span></div></div>').join('');
   const ppl = chars.map((c) => '<div class="row" data-profile="' + esc(c.name) + '"><img class="av sm" src="' + esc(avatarOf(c)) + '"><div class="rmain"><span class="rname">' + esc(c.name) + '</span></div></div>').join('');
-  return header('Contacts') + '<div class="body">' + sp + '<div class="sechead">Starred</div>' + (ppl || '<div class="empty">No characters</div>') + '</div>' + tabbar('contacts');
+  return header('Contacts', { close: true }) + '<div class="body">' + sp + '<div class="sechead">Starred</div>' + (ppl || '<div class="empty">No characters</div>') + '</div>' + tabbar('contacts');
 }
 
 function viewProfile(name) {
@@ -225,7 +225,7 @@ function viewDiscover() {
 function viewMe() {
   const rows = [['Album', 'album'], ['Notes', 'notes'], ['To-do', 'todos'], ['Pay and Services', ''], ['Favorites', ''], ['Settings', 'settings']]
     .map(([n, a]) => '<div class="row" ' + (a ? 'data-act="' + a + '"' : '') + '><div class="rmain"><span class="rname">' + n + '</span></div><span style="opacity:.5">' + ICON.arrow + '</span></div>').join('');
-  return header('Me', { search: false, plus: false }) +
+  return header('Me', { search: false, plus: false, close: true }) +
     '<div class="body"><div class="me-head"><img class="av lg" src="' + myAvatar() + '" onerror="this.src=\'img/ai4.png\'">' +
     '<div><div class="me-name">' + esc(ctx.name1 || '我') + '</div><div class="me-id">Weixin ID: ' + esc('wxid_' + String(ctx.name1 || 'user').toLowerCase().replace(/\s+/g, '')) + '</div></div></div>' +
     '<div class="list">' + rows + '</div></div>' + tabbar('me');
@@ -297,7 +297,8 @@ function viewMoments() {
   }).join('');
   return '<div class="status"></div><div class="hd"><div class="left" id="h-back">' + ICON.back + '</div><span>Moments</span><div class="right"><span id="mom-img">' + ICON.plus + '</span></div></div>' +
     '<div class="body"><div class="composer"><textarea class="input" id="mom-input" rows="2" placeholder="Say something..."></textarea>' +
-    '<div id="mom-preview" class="post-imgs"></div><button class="send" id="mom-send">Post</button></div>' + (posts || '<div class="empty">No moments yet</div>') + '</div>';
+    '<div style="display:flex;gap:8px;align-items:center"><button class="plus" id="mom-pick" style="width:auto;padding:6px 12px;border-radius:6px;background:#f0f0f0;font-size:14px">＋ Photo</button><button class="send" id="mom-send" style="margin-left:auto">Post</button></div>' +
+    '<div id="mom-preview" class="post-imgs"></div></div>' + (posts || '<div class="empty">No moments yet</div>') + '</div>';
 }
 
 let momImages = [];
@@ -366,6 +367,7 @@ function render() {
 }
 
 function bind() {
+  try {
   app.querySelectorAll('[data-tab]').forEach((el) => { el.onclick = () => { current = null; page = null; tab = el.dataset.tab; render(); }; });
   app.querySelectorAll('[data-open]').forEach((el) => { el.onclick = () => { const n = el.dataset.open; current = n; page = null; unread[n] = 0; delete unread[n]; saveUnread(); render(); }; });
   app.querySelectorAll('[data-profile]').forEach((el) => { el.onclick = () => { page = 'profile:' + el.dataset.profile; current = null; render(); }; });
@@ -381,6 +383,14 @@ function bind() {
   app.querySelectorAll('[data-cmt]').forEach((el) => { el.onclick = () => addComment(el.dataset.cmt); });
   app.querySelectorAll('[data-del-post]').forEach((el) => { el.onclick = () => delPost(el.dataset.delPost); });
   app.querySelectorAll('[data-reply]').forEach((el) => { el.onclick = () => { const [pid, who] = el.dataset.reply.split('|'); const v = window.prompt('回复 ' + who, ''); if (!v) return; const post = moments.find((x) => x.id === pid); if (!post) return; post.comments = post.comments || []; post.comments.push({ by: ctx.name1 || '我', text: v, ts: Date.now(), replyTo: who }); saveMoments(); render(); }; });
+  const close = app.querySelector('#h-close');
+  if (close) close.onclick = () => { host.style.display = 'none'; };
+  const mp = app.querySelector('#mom-pick');
+  if (mp) mp.onclick = pickMomentImage;
+  const asv = app.querySelector('#alb-save');
+  if (asv) asv.onclick = saveAlbum;
+  const acl = app.querySelector('#alb-clear');
+  if (acl) acl.onclick = clearAlbum;
   const back = app.querySelector('#h-back');
   if (back) back.onclick = () => { if (page) { page = null; } else { current = null; } render(); };
   const more = app.querySelector('#pf-more');
@@ -425,6 +435,7 @@ function bind() {
   }
   const hs = app.querySelector('#h-search');
   if (hs) hs.onclick = () => { searchOpen = !searchOpen; render(); const inp = app.querySelector('#search-input'); if (inp) { inp.focus(); inp.oninput = () => { query = inp.value; render(); }; } };
+  } catch (e) { LOG('bind err', e); }
 }
 
 /* ---------- 动作 ---------- */
@@ -610,7 +621,15 @@ async function openPhone() {
   host.style.display = 'block'; current = null; page = null; tab = 'weixin'; render();
   setTimeout(() => proactive(), 1500);
 }
+function delegatedClick(e) {
+  const t = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
+  if (!t) return;
+  page = t.dataset.act;
+  render();
+  if (page === 'moments') aiReact();
+}
 function mount() {
+  if (!app._delegated) { app._delegated = true; app.addEventListener('click', delegatedClick); }
   const menu = document.getElementById('extensionsMenu');
   if (menu && !document.getElementById('mp-menu-item')) {
     const it = document.createElement('div'); it.id = 'mp-menu-item';
