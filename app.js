@@ -1,6 +1,6 @@
 import { getContext } from '../../../extensions.js';
 
-const APP_VERSION = '0.5.0';
+const APP_VERSION = '0.5.2';
 const LOG = (...a) => console.log('[mini-phone]', ...a);
 const K = { msgs: 'mp_v3_msgs', unread: 'mp_v3_unread', moments: 'mp_v3_moments' };
 
@@ -71,6 +71,17 @@ function fmtTime(ts) {
   return (d.getMonth() + 1) + '/' + d.getDate();
 }
 function fmtDay(ts) { const d = new Date(ts); return (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+
+
+function cleanReply(t) {
+  let x = String(t || '');
+  x = x.replace(/<!--[\s\S]*?-->/g, ' ');
+  x = x.replace(/<[^>]*>/g, ' ');
+  x = x.replace(/\[消息\]/g, ' ');
+  x = x.replace(/[ \t]+/g, ' ');
+  x = x.replace(/\n{3,}/g, '\n\n');
+  return x.trim();
+}
 
 /* ---------- 页面 ---------- */
 function header(title, o) {
@@ -206,14 +217,14 @@ async function aiReact() {
     const mine = moments.filter((p) => p.mine && !(p.comments || []).some((x) => x.by !== (ctx.name1 || '我'))).sort((a, b) => b.ts - a.ts)[0];
     if (mine) {
       const prompt = [(c.data && c.data.description) || '', '【场景】你在刷朋友圈，看到' + (ctx.name1 || '她') + '发了：' + mine.text, '写一句评论，25字以内，只输出评论。'].filter(Boolean).join('\n');
-      const r = (await g(prompt, false) || '').trim().slice(0, 60);
-      if (r) { mine.comments = mine.comments || []; mine.comments.push({ by: c.name, text: r, ts: Date.now() }); mine.likes = mine.likes || []; if (!mine.likes.includes(c.name)) mine.likes.push(c.name); saveMoments(); render(); }
+      const r = cleanReply(await g(prompt, false)).slice(0, 60);
+      if (r && !(mine.comments || []).some((x) => x.by === c.name)) { mine.comments = mine.comments || []; mine.comments.push({ by: c.name, text: r, ts: Date.now() }); mine.likes = mine.likes || []; if (!mine.likes.includes(c.name)) mine.likes.push(c.name); saveMoments(); render(); }
       return;
     }
     const has = moments.some((p) => !p.mine && Date.now() - p.ts < 6 * 3600000);
     if (!has) {
       const prompt = [(c.data && c.data.description) || '', '发一条微信朋友圈，一句话，40字内，符合性格，只输出内容。'].filter(Boolean).join('\n');
-      const r = (await g(prompt, false) || '').trim().slice(0, 80);
+      const r = cleanReply(await g(prompt, false)).slice(0, 80);
       if (r) { moments.push({ id: 'p' + Date.now(), author: c.name, mine: false, text: r, images: [], ts: Date.now(), likes: [], comments: [] }); saveMoments(); render(); }
     }
   } catch (e) { LOG('aiReact fail', e); }
@@ -299,7 +310,7 @@ async function gen(name) {
   const prompt = [(c.data && c.data.description) || '', '【场景】你在微信上和' + (ctx.name1 || '她') + '聊天，短句口语，1~3行，直接说内容。', '【最近】', history].filter(Boolean).join('\n');
   try {
     const g = ctx.generateQuietPrompt || window.generateQuietPrompt;
-    if (g) { const r = await g(prompt, false); if (r && r.trim()) return r.trim().slice(0, 600); }
+    if (g) { const r = await g(prompt, false); const c = cleanReply(r); if (c) return c.slice(0, 600); }
   } catch (e) { LOG('gen fail', e); }
   return null;
 }
@@ -323,10 +334,28 @@ function pickMomentImage() {
 }
 
 /* ---------- 入口 ---------- */
+
+function sanitizeStore() {
+  let changed = false;
+  for (const k of Object.keys(msgs)) {
+    for (const m of msgs[k]) {
+      if (m.text && /<!--|<div|<span|\[消息\]/.test(m.text)) { m.text = cleanReply(m.text); changed = true; }
+    }
+  }
+  for (const post of moments) {
+    if (post.text && /<!--|<div/.test(post.text)) { post.text = cleanReply(post.text); changed = true; }
+    for (const c of (post.comments || [])) {
+      if (c.text && /<!--|<div/.test(c.text)) { c.text = cleanReply(c.text); changed = true; }
+    }
+  }
+  if (changed) { saveMsgs(); saveMoments(); }
+}
+
 function openPhone() {
   ctx = getContext();
   chars = (ctx.characters || []).map((c) => ({ name: c.name, avatar: c.avatar, data: c }));
   msgs = lsGet(K.msgs, {}); unread = lsGet(K.unread, {}); moments = lsGet(K.moments, []);
+  sanitizeStore();
   host.style.display = 'block'; current = null; page = null; tab = 'weixin'; render();
 }
 function mount() {
