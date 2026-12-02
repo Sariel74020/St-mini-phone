@@ -1,6 +1,6 @@
 import { getContext } from '../../../extensions.js';
 
-const APP_VERSION = '0.3.1';
+const APP_VERSION = '0.4.0';
 const LOG = (...a) => console.log('[mini-phone]', ...a);
 const HK = 'mp_v3';
 
@@ -60,6 +60,15 @@ shadow.innerHTML = `<style>
 .send { background: #07C160; color: #fff; border: none; border-radius: 4px; padding: 9px 14px; font-size: 15px; }
 .empty { padding: 80px 20px; text-align: center; color: #b2b2b2; font-size: 14px; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: #FA5151; display: inline-block; }
+.composer { padding: 10px 12px; background: #fff; display: flex; flex-direction: column; gap: 8px; border-bottom: 8px solid #EDEDED; }
+.composer .send { align-self: flex-end; }
+.post { background: #fff; padding: 14px 14px 10px; border-bottom: 1px solid #f0f0f0; }
+.post-head { display: flex; gap: 10px; align-items: center; }
+.post-text { margin: 8px 0 6px; font-size: 16px; line-height: 1.5; white-space: pre-wrap; }
+.post-actions { display: flex; gap: 22px; color: #576B95; font-size: 14px; padding-top: 4px; }
+.like.on { color: #FA5151; }
+.cmts { margin-top: 8px; background: #f7f7f7; border-radius: 4px; padding: 8px; font-size: 14px; line-height: 1.7; }
+.cmt b { color: #576B95; font-weight: 600; }
 </style>
 <div class="app" id="app"></div>`;
 
@@ -82,6 +91,24 @@ const ICON = {
   back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"/></svg>',
   grid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><rect x="14" y="14" width="6" height="6"/></svg>',
   arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="#c7c7c7" stroke-width="1.6"><path d="M9 5l7 7-7 7"/></svg>',
+};
+
+
+/* ---------- 第二套图标（彩色方块） ---------- */
+function sqIcon(color, glyph) {
+  return '<span style="width:40px;height:40px;border-radius:6px;background:' + color + ';display:flex;align-items:center;justify-content:center;flex:0 0 auto">' + glyph + '</span>';
+}
+const GLYPH = {
+  userplus: '<svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><circle cx="10" cy="8" r="3.4"/><path d="M3.5 19c0-3.3 3-5.4 6.5-5.4 1 0 2 .2 2.8.5-1.3 1-2 2.5-2 4.9H3.5z"/><path d="M18 11v6M15 14h6" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  user: '<svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><circle cx="12" cy="8" r="3.6"/><path d="M4 20c0-3.6 3.6-5.8 8-5.8s8 2.2 8 5.8H4z"/></svg>',
+  users: '<svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><circle cx="8.5" cy="9" r="3"/><circle cx="16" cy="9.5" r="2.5"/><path d="M2.5 19c0-3 2.8-4.8 6-4.8s6 1.8 6 4.8h-12z"/><path d="M15 19c0-2.2 1.9-3.6 4-3.6s3 1.4 3 3.6h-7z"/></svg>',
+  tag: '<svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M4 5h9l7 7-8 8-7-7V5z"/><circle cx="8.5" cy="9" r="1.4" fill="#2782D7"/></svg>',
+  leaf: '<svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M12 3c4 2 7 5.5 7 9a7 7 0 0 1-14 0c0-3.5 3-7 7-9z" opacity=".95"/><path d="M12 7v11" stroke="#2782D7" stroke-width="1.6"/></svg>',
+  diamond: '<svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M12 3l9 9-9 9-9-9 9-9z"/></svg>',
+  moments: '<svg width="26" height="26" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="#8E8E93" stroke-width="1.4"/><circle cx="12" cy="12" r="4.2" fill="#FF6B6B"/><circle cx="9" cy="9" r="2" fill="#FFD93D"/><circle cx="15" cy="15" r="2" fill="#4D96FF"/></svg>',
+  search2: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8E8E93" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg>',
+  game: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8E8E93" stroke-width="1.6"><rect x="3" y="7" width="18" height="11" rx="4"/><path d="M8 11v3M6.5 12.5h3"/><circle cx="16" cy="12" r="1"/><circle cx="18" cy="14" r="1"/></svg>',
+  mini: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8E8E93" stroke-width="1.6"><circle cx="12" cy="12" r="8"/><path d="M9 14c1.5-3 3-3 4.5 0"/></svg>',
 };
 
 function avatarOf(c) {
@@ -147,18 +174,18 @@ function viewContacts() {
     ['Official Accounts', '#2782D7', 'leaf'],
     ['Service Accounts', '#2782D7', 'diamond'],
   ];
-  const special = entries.map(([n, color]) => '<div class="row"><span style="width:40px;height:40px;border-radius:6px;background:' + color + ';display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px">●</span><div class="rmain"><span class="rname">' + n + '</span></div></div>').join('');
+  const special = entries.map(([n, color, g]) => '<div class="row">' + sqIcon(color, GLYPH[g]) + '<div class="rmain"><span class="rname">' + n + '</span></div></div>').join('');
   const people = chars.map((c) => '<div class="row" data-open="' + esc(c.name) + '"><img class="av sm" src="' + esc(avatarOf(c)) + '"><div class="rmain"><span class="rname">' + esc(c.name) + '</span></div></div>').join('');
   return header('Contacts') + '<div class="body">' + special + '<div class="sechead">Starred</div>' + (people || '<div class="empty">还没有角色卡</div>') + '</div>' + tabbar('contacts');
 }
 
 function viewDiscover() {
   const rows = [
-    ['Moments', 'circle'],
-    ['Search', 'search'],
-    ['Games', 'game'],
-    ['Mini Programs', 'mini'],
-  ].map(([n]) => '<div class="row"><span style="width:26px;height:26px;border-radius:6px;background:#f0f0f0;display:inline-block"></span><div class="rmain"><span class="rname">' + n + '</span></div><span class="arrow">' + ICON.arrow + '</span></div>').join('');
+    ['Moments', GLYPH.moments, 'moments'],
+    ['Search', GLYPH.search2, ''],
+    ['Games', GLYPH.game, ''],
+    ['Mini Programs', GLYPH.mini, ''],
+  ].map(([n, icon, act]) => '<div class="row" ' + (act ? 'data-act="' + act + '"' : '') + '><span style="width:26px;height:26px;display:flex;align-items:center;justify-content:center">' + icon + '</span><div class="rmain"><span class="rname">' + n + '</span></div><span style="opacity:.5">' + ICON.arrow + '</span></div>').join('');
   return header('Discover') + '<div class="body"><div class="list">' + rows + '</div></div>' + tabbar('discover');
 }
 
@@ -187,10 +214,109 @@ function viewChat(name) {
     '<div class="inputbar"><textarea class="input" id="chat-input" rows="1" placeholder=""></textarea><button class="send" id="chat-send">Send</button></div>';
 }
 
+
+/* ---------- 朋友圈 ---------- */
+const MK = 'mp_v3_moments';
+function loadMoments() { try { return JSON.parse(localStorage.getItem(MK) || '[]'); } catch { return []; } }
+function saveMoments(list) { try { localStorage.setItem(MK, JSON.stringify(list)); } catch {} }
+let page = null;
+
+function fmtFull(ts) {
+  const d = new Date(ts);
+  return (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+
+function viewMoments() {
+  const list = loadMoments().sort((a, b) => b.ts - a.ts);
+  const posts = list.map((p) => {
+    const liked = (p.likes || []).includes(ctx.name1 || '我');
+    const cmts = (p.comments || []).map((c) => '<div class="cmt"><b>' + esc(c.by) + '</b>：' + esc(c.text) + '</div>').join('');
+    return '<div class="post"><div class="post-head"><img class="av sm" src="' + (p.mine ? ('/User Avatars/' + encodeURIComponent(ctx.user_avatar || 'user-default.png')) : esc(avatarOf(chars.find((c) => c.name === p.author)))) + '">' +
+      '<div><div class="rname">' + esc(p.author) + '</div><div class="rtime">' + fmtFull(p.ts) + '</div></div></div>' +
+      '<div class="post-text">' + esc(p.text) + '</div>' +
+      '<div class="post-actions"><span class="like ' + (liked ? 'on' : '') + '" data-like="' + p.id + '">' + (liked ? '♥' : '♡') + ' ' + ((p.likes || []).length || '') + '</span>' +
+      '<span data-cmt="' + p.id + '">💬</span></div>' + (cmts ? '<div class="cmts">' + cmts + '</div>' : '') + '</div>';
+  }).join('');
+  return '<div class="hd"><div class="left" id="h-back">' + ICON.back + '</div><span>Moments</span><div class="right" id="mom-publish">' + ICON.plus + '</div></div>' +
+    '<div class="body" id="mom-body"><div class="composer"><textarea class="input" id="mom-input" rows="2" placeholder="这一刻的想法..."></textarea><button class="send" id="mom-send">发表</button></div>' + (posts || '<div class="empty">还没有动态</div>') + '</div>';
+}
+
+function addPost(text) {
+  const list = loadMoments();
+  list.push({ id: 'p' + Date.now(), author: ctx.name1 || '我', mine: true, text, ts: Date.now(), likes: [], comments: [] });
+  saveMoments(list);
+  render();
+  aiReactToPosts();
+}
+
+function toggleLike(id) {
+  const list = loadMoments();
+  const p = list.find((x) => x.id === id);
+  if (!p) return;
+  p.likes = p.likes || [];
+  const me = ctx.name1 || '我';
+  const i = p.likes.indexOf(me);
+  if (i >= 0) p.likes.splice(i, 1); else p.likes.push(me);
+  saveMoments(list);
+  render();
+}
+
+async function addComment(id) {
+  const text = window.prompt('评论');
+  if (!text) return;
+  const list = loadMoments();
+  const p = list.find((x) => x.id === id);
+  if (!p) return;
+  p.comments = p.comments || [];
+  p.comments.push({ by: ctx.name1 || '我', text, ts: Date.now() });
+  saveMoments(list);
+  render();
+  aiReactToPosts();
+}
+
+/* 打开朋友圈时，让角色补一条动态或评论（低频） */
+async function aiReactToPosts() {
+  try {
+    const list = loadMoments();
+    const c = chars[0];
+    if (!c) return;
+    const g = ctx.generateQuietPrompt || window.generateQuietPrompt;
+    if (!g) return;
+    const myPost = list.filter((p) => p.mine && !(p.comments || []).some((x) => x.by !== (ctx.name1 || '我'))).sort((a, b) => b.ts - a.ts)[0];
+    if (myPost) {
+      const prompt = [(c.data && c.data.description) || '', '【场景】你在刷朋友圈，看到' + (ctx.name1 || '她') + '发了：' + myPost.text, '写一句评论，25字以内，口语，只输出评论。'].filter(Boolean).join('\n');
+      const r = (await g(prompt, false) || '').trim().slice(0, 60);
+      if (r) {
+        const l2 = loadMoments();
+        const p2 = l2.find((x) => x.id === myPost.id);
+        if (p2) {
+          p2.comments = p2.comments || [];
+          p2.comments.push({ by: c.name, text: r, ts: Date.now() });
+          p2.likes = p2.likes || [];
+          if (!p2.likes.includes(c.name)) p2.likes.push(c.name);
+          saveMoments(l2);
+        }
+      }
+      return;
+    }
+    const has = list.some((p) => !p.mine && Date.now() - p.ts < 6 * 3600000);
+    if (!has) {
+      const prompt = [(c.data && c.data.description) || '', '【场景】你要发一条微信朋友圈，一句话，40字以内，符合你的性格，不打标签，只输出内容。'].filter(Boolean).join('\n');
+      const r = (await g(prompt, false) || '').trim().slice(0, 80);
+      if (r) {
+        const l3 = loadMoments();
+        l3.push({ id: 'p' + Date.now(), author: c.name, mine: false, text: r, ts: Date.now(), likes: [], comments: [] });
+        saveMoments(l3);
+      }
+    }
+  } catch (e) { LOG('moments ai fail', e); }
+}
+
 /* ---------- 渲染 ---------- */
 function render() {
   let html = '';
-  if (current) html = viewChat(current);
+  if (page === 'moments') html = viewMoments();
+  else if (current) html = viewChat(current);
   else if (tab === 'weixin') html = viewWeixin();
   else if (tab === 'contacts') html = viewContacts();
   else if (tab === 'discover') html = viewDiscover();
@@ -200,10 +326,15 @@ function render() {
 }
 
 function bind() {
-  app.querySelectorAll('[data-tab]').forEach((el) => { el.onclick = () => { current = null; tab = el.dataset.tab; render(); }; });
+  app.querySelectorAll('[data-tab]').forEach((el) => { el.onclick = () => { current = null; page = null; tab = el.dataset.tab; render(); }; });
+  app.querySelectorAll('[data-act="moments"]').forEach((el) => { el.onclick = () => { page = 'moments'; render(); aiReactToPosts(); }; });
+  app.querySelectorAll('[data-like]').forEach((el) => { el.onclick = () => toggleLike(el.dataset.like); });
+  app.querySelectorAll('[data-cmt]').forEach((el) => { el.onclick = () => addComment(el.dataset.cmt); });
+  const momSend = app.querySelector('#mom-send');
+  if (momSend) momSend.onclick = () => { const i = app.querySelector('#mom-input'); const v = (i.value || '').trim(); if (v) { i.value = ''; addPost(v); } };
   app.querySelectorAll('[data-open]').forEach((el) => { el.onclick = () => { current = el.dataset.open; render(); }; });
   const back = app.querySelector('#h-back');
-  if (back) back.onclick = () => { current = null; render(); };
+  if (back) back.onclick = () => { if (page === 'moments') { page = null; render(); } else { current = null; render(); } };
   const send = app.querySelector('#chat-send');
   if (send) {
     const input = app.querySelector('#chat-input');
