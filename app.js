@@ -1,6 +1,6 @@
 import { getContext } from '../../../extensions.js';
 
-const APP_VERSION = '0.8.0';
+const APP_VERSION = '0.9.0';
 const LOG = (...a) => console.log('[mini-phone]', ...a);
 const K = { msgs: 'mp_v3_msgs', unread: 'mp_v3_unread', moments: 'mp_v3_moments', notes: 'mp_v3_notes', todos: 'mp_v3_todos' };
 
@@ -83,7 +83,7 @@ host.id = 'mp-host';
 host.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;width:100%;height:100%;z-index:2147483000;display:none;background:#EDEDED;';
 document.body.appendChild(host);
 const shadow = host.attachShadow({ mode: 'open' });
-shadow.innerHTML = '<style>' + ".app{position:fixed;top:0;left:0;right:0;bottom:0;width:100vw;height:100vh;display:flex;flex-direction:column;background:#EDEDED;color:#000;font-family:-apple-system,\"PingFang SC\",\"Noto Sans SC\",sans-serif;font-size:17px;overflow:hidden}.status{height:24px;flex:0 0 auto}.hd{height:44px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;position:relative;font-size:17px;font-weight:600}.hd .left,.hd .right{position:absolute;top:0;height:44px;display:flex;align-items:center;gap:18px}.hd .left{left:14px}.hd .right{right:14px}.hd svg{width:24px;height:24px;display:block}.body{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#EDEDED}.tabbar{height:56px;flex:0 0 auto;display:flex;background:#F7F7F7;border-top:0.5px solid rgba(0,0,0,.12)}.tabbar .t{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10px;color:#7a7a7a;position:relative}.tabbar .t.on{color:#07C160}.tabbar svg{width:26px;height:26px}.badge{position:absolute;top:4px;left:50%;margin-left:4px;min-width:16px;height:16px;border-radius:8px;background:#FA5151;color:#fff;font-size:10px;display:flex;align-items:center;justify-content:center;padding:0 4px}.row{display:flex;align-items:center;padding:10px 14px;background:#fff;border-bottom:.5px solid rgba(0,0,0,.08);gap:12px}.row:active{background:#e5e5e5}.av{width:48px;height:48px;border-radius:6px;object-fit:cover;background:#ddd;flex:0 0 auto}.av.sm{width:40px;height:40px}.av.lg{width:64px;height:64px;border-radius:8px}.rmain{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}.rtop{display:flex;justify-content:space-between;align-items:baseline}.rname{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rtime{font-size:12px;color:#b2b2b2;flex:0 0 auto;margin-left:8px}.rmsg{font-size:14px;color:#999;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.unread{min-width:18px;height:18px;border-radius:9px;background:#FA5151;color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center;padding:0 5px;flex:0 0 auto}.sechead{padding:8px 14px;font-size:13px;color:#888;background:#EDEDED}.list{background:#fff}.me-head{display:flex;gap:14px;padding:22px 16px 16px;background:#fff}.me-name{font-size:20px;font-weight:600}.me-id{font-size:14px;color:#8a8a8a;margin-top:6px}.chat{flex:1 1 auto;overflow-y:auto;padding:10px 10px 14px;background:#EDEDED}.day{text-align:center;font-size:12px;color:#b2b2b2;margin:10px 0}.more{text-align:center;font-size:13px;color:#576B95;padding:8px 0}.msg{display:flex;gap:8px;margin-bottom:14px;align-items:flex-start}.msg.me{flex-direction:row-reverse}.msg .av{width:40px;height:40px;border-radius:4px}.bub{max-width:68%;padding:9px 12px;border-radius:4px;background:#fff;font-size:16px;line-height:1.45;word-break:break-word}.msg.me .bub{background:#95EC69}.bub img{max-width:200px;display:block;border-radius:4px}.msg-img img{max-width:190px;display:block;border-radius:6px}.bub.failed{background:#ffecec;color:#c33}.typing{color:#999;font-size:14px}.inputbar{flex:0 0 auto;display:flex;gap:8px;padding:8px 10px;background:#F7F7F7;border-top:.5px solid rgba(0,0,0,.12);align-items:flex-end}.input{flex:1;min-height:36px;max-height:100px;padding:8px 10px;border-radius:4px;border:none;outline:none;font-size:16px;background:#fff;resize:none}.send{background:#07C160;color:#fff;border:none;border-radius:4px;padding:9px 14px;font-size:15px}.plus{width:34px;height:34px;border-radius:50%;background:#fff;border:none;font-size:20px;line-height:1}.empty{padding:80px 20px;text-align:center;color:#b2b2b2;font-size:14px}.sheet{position:absolute;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;z-index:5}.sheet .box{width:100%;background:#f7f7f7;border-radius:12px 12px 0 0;overflow:hidden}.sheet .it{padding:16px;text-align:center;background:#fff;border-bottom:.5px solid #eee;font-size:17px}.sheet .cancel{padding:16px;text-align:center;background:#fff;color:#888}.searchbar{padding:8px 12px;background:#EDEDED}.searchbar input{width:100%;padding:8px 10px;border-radius:6px;border:none;background:#fff;font-size:15px}.gal{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:3px}.gal img{width:100%;aspect-ratio:1/1;object-fit:cover}.composer{padding:10px 12px;background:#fff;display:flex;flex-direction:column;gap:8px;border-bottom:8px solid #EDEDED}.composer .send{align-self:flex-end}.pf-head{display:flex;gap:16px;padding:24px 16px;background:#fff;align-items:center;border-bottom:8px solid #EDEDED}.pf-name{font-size:22px;font-weight:600}.pf-line{font-size:14px;color:#8a8a8a;margin-top:5px}.pf-desc{padding:12px 16px;background:#fff;font-size:15px;line-height:1.6;white-space:pre-wrap;color:#333}.pf-thumbs{display:flex;gap:4px;margin-left:auto}.pf-thumbs img,.pf-thumbs .ph{width:40px;height:40px;border-radius:4px;object-fit:cover;background:#f0f0f0}.post{background:#fff;padding:14px 14px 10px;border-bottom:1px solid #f0f0f0}.post-head{display:flex;gap:10px;align-items:center}.post-text{margin:8px 0 6px;font-size:16px;line-height:1.5;white-space:pre-wrap}.post-imgs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:6px 0}.post-imgs img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:4px}.post-actions{display:flex;gap:22px;color:#576B95;font-size:14px;padding-top:4px}.like.on{color:#FA5151}.cmts{margin-top:8px;background:#f7f7f7;border-radius:4px;padding:8px;font-size:14px;line-height:1.7}.cmt b{color:#576B95;font-weight:600}" + '</style><div class="app" id="app"></div>';
+shadow.innerHTML = '<style>' + ".app{position:fixed;top:0;left:0;right:0;bottom:0;width:100vw;height:100vh;display:flex;flex-direction:column;background:#EDEDED;color:#000;font-family:-apple-system,\"PingFang SC\",\"Noto Sans SC\",sans-serif;font-size:17px;overflow:hidden}.status{height:24px;flex:0 0 auto}.hd{height:44px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;position:relative;font-size:17px;font-weight:600}.hd .left,.hd .right{position:absolute;top:0;height:44px;display:flex;align-items:center;gap:18px}.hd .left{left:14px}.hd .right{right:14px}.hd svg{width:24px;height:24px;display:block}.body{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#EDEDED}.tabbar{height:56px;flex:0 0 auto;display:flex;background:#F7F7F7;border-top:0.5px solid rgba(0,0,0,.12)}.tabbar .t{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10px;color:#7a7a7a;position:relative}.tabbar .t.on{color:#07C160}.tabbar svg{width:26px;height:26px}.badge{position:absolute;top:4px;left:50%;margin-left:4px;min-width:16px;height:16px;border-radius:8px;background:#FA5151;color:#fff;font-size:10px;display:flex;align-items:center;justify-content:center;padding:0 4px}.row{display:flex;align-items:center;padding:10px 14px;background:#fff;border-bottom:.5px solid rgba(0,0,0,.08);gap:12px}.row:active{background:#e5e5e5}.av{width:48px;height:48px;border-radius:6px;object-fit:cover;background:#ddd;flex:0 0 auto}.av.sm{width:40px;height:40px}.av.lg{width:64px;height:64px;border-radius:8px}.rmain{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}.rtop{display:flex;justify-content:space-between;align-items:baseline}.rname{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rtime{font-size:12px;color:#b2b2b2;flex:0 0 auto;margin-left:8px}.rmsg{font-size:14px;color:#999;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.unread{min-width:18px;height:18px;border-radius:9px;background:#FA5151;color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center;padding:0 5px;flex:0 0 auto}.sechead{padding:8px 14px;font-size:13px;color:#888;background:#EDEDED}.list{background:#fff}.me-head{display:flex;gap:14px;padding:22px 16px 16px;background:#fff}.me-name{font-size:20px;font-weight:600}.me-id{font-size:14px;color:#8a8a8a;margin-top:6px}.chat{flex:1 1 auto;overflow-y:auto;padding:10px 10px 14px;background:#EDEDED}.day{text-align:center;font-size:12px;color:#b2b2b2;margin:10px 0}.more{text-align:center;font-size:13px;color:#576B95;padding:8px 0}.msg{display:flex;gap:8px;margin-bottom:14px;align-items:flex-start}.msg.me{flex-direction:row-reverse}.msg .av{width:40px;height:40px;border-radius:4px}.bub{max-width:68%;padding:9px 12px;border-radius:4px;background:#fff;font-size:16px;line-height:1.45;word-break:break-word}.msg.me .bub{background:#95EC69}.bub img{max-width:200px;display:block;border-radius:4px}.msg-img img{max-width:190px;display:block;border-radius:6px}.bub.failed{background:#ffecec;color:#c33}.typing{color:#999;font-size:14px}.inputbar{flex:0 0 auto;display:flex;gap:8px;padding:8px 10px;background:#F7F7F7;border-top:.5px solid rgba(0,0,0,.12);align-items:flex-end}.input{flex:1;min-height:36px;max-height:100px;padding:8px 10px;border-radius:4px;border:none;outline:none;font-size:16px;background:#fff;resize:none}.send{background:#07C160;color:#fff;border:none;border-radius:4px;padding:9px 14px;font-size:15px}.plus{width:34px;height:34px;border-radius:50%;background:#fff;border:none;font-size:20px;line-height:1}.empty{padding:80px 20px;text-align:center;color:#b2b2b2;font-size:14px}.sheet{position:absolute;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;z-index:5}.sheet .box{width:100%;background:#f7f7f7;border-radius:12px 12px 0 0;overflow:hidden}.sheet .it{padding:16px;text-align:center;background:#fff;border-bottom:.5px solid #eee;font-size:17px}.sheet .cancel{padding:16px;text-align:center;background:#fff;color:#888}.searchbar{padding:8px 12px;background:#EDEDED}.searchbar input{width:100%;padding:8px 10px;border-radius:6px;border:none;background:#fff;font-size:15px}.gal{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:3px}.gal img{width:100%;aspect-ratio:1/1;object-fit:cover}.composer{padding:10px 12px;background:#fff;display:flex;flex-direction:column;gap:8px;border-bottom:8px solid #EDEDED}.composer .send{align-self:flex-end}.pf-head{display:flex;gap:16px;padding:24px 16px;background:#fff;align-items:center;border-bottom:8px solid #EDEDED}.pf-name{font-size:22px;font-weight:600}.pf-line{font-size:14px;color:#8a8a8a;margin-top:5px}.pf-desc{padding:12px 16px;background:#fff;font-size:15px;line-height:1.6;white-space:pre-wrap;color:#333}.pf-thumbs{display:flex;gap:4px;margin-left:auto}.pf-thumbs img,.pf-thumbs .ph{width:40px;height:40px;border-radius:4px;object-fit:cover;background:#f0f0f0}.post{background:#fff;padding:14px 14px 10px;border-bottom:1px solid #f0f0f0}.post-head{display:flex;gap:10px;align-items:center}.post-text{margin:8px 0 6px;font-size:16px;line-height:1.5;white-space:pre-wrap}.post-imgs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:6px 0}.post-imgs img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:4px}.post-actions{display:flex;gap:22px;color:#576B95;font-size:14px;padding-top:4px}.like.on{color:#FA5151}.cmts{margin-top:8px;background:#f7f7f7;border-radius:4px;padding:8px;font-size:14px;line-height:1.7}.cmt b{color:#576B95;font-weight:600}.panel{background:#F7F7F7;border-top:.5px solid rgba(0,0,0,.1);padding:14px 8px 6px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px 4px}.pitem{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;color:#7a7a7a}.pitem .ico{width:56px;height:56px;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:24px}.filecard{display:flex;gap:10px;align-items:center;min-width:180px}.filecard .fico{width:40px;height:48px;border-radius:4px;background:#FA5151;color:#fff;font-size:10px;display:flex;align-items:center;justify-content:center;font-weight:700}.filecard .fname{font-size:14px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.filecard .fsize{font-size:11px;color:#999}.card{border-radius:6px;padding:10px 12px;min-width:150px}.card .amt{font-size:18px;font-weight:600}.card .sub{font-size:12px;opacity:.8;margin-top:4px}.emoji{font-size:30px;padding:6px 10px}" + '</style><div class="app" id="app"></div>';
 
 const app = shadow.getElementById('app');
 let ctx = getContext();
@@ -243,96 +243,41 @@ function viewChat(name) {
     const day = new Date(m.ts).toDateString();
     if (day !== lastDay) { lastDay = day; html += '<div class="day">' + fmtDay(m.ts) + '</div>'; }
     const me = m.role === 'user';
-    const isImg = m.kind === 'image' && m.dataUrl;
-    const body = isImg ? '<img src="' + m.dataUrl + '">' : esc(m.text);
+    const kind = m.kind || 'text';
+    let inner = '';
+    if (kind === 'image' && m.dataUrl) inner = '<img src="' + m.dataUrl + '">';
+    else if (kind === 'file') inner = '<div class="filecard"><div class="fico">FILE</div><div><div class="fname">' + esc(m.name || 'file') + '</div><div class="fsize">' + esc(m.size || '') + '</div></div></div>';
+    else if (kind === 'location') inner = '<div class="card" style="background:#fff"><div class="amt">📍 ' + esc(m.text) + '</div><div class="sub">Location</div></div>';
+    else if (kind === 'redpacket') inner = '<div class="card" style="background:#FA9D3B;color:#fff"><div class="amt">¥ ' + esc(m.amount) + '</div><div class="sub">Red Packet</div></div>';
+    else if (kind === 'transfer') inner = '<div class="card" style="background:#F5A623;color:#fff"><div class="amt">¥ ' + esc(m.amount) + '</div><div class="sub">Transfer</div></div>';
+    else if (kind === 'gift') inner = '<div class="card" style="background:#fff"><div class="amt">🎁 ' + esc(m.text || 'Gift') + '</div></div>';
+    else if (kind === 'music') inner = '<div class="card" style="background:#fff"><div class="amt">🎵 ' + esc(m.text) + '</div><div class="sub">Music</div></div>';
+    else inner = esc(m.text);
+    const visual = kind === 'image' && m.dataUrl;
     html += '<div class="msg ' + (me ? 'me' : '') + '"><img class="av" src="' + (me ? myAvatar() : esc(avatarOf(c))) + '">' +
-      (isImg ? '<div class="msg-img">' + body + '</div>'
-        : '<div class="bub ' + (m.failed ? 'failed' : '') + '" data-mid="' + (m.id || '') + '">' + body + (m.failed ? '<div style="font-size:12px">Failed, tap to retry</div>' : '') + '</div>') + '</div>';
+      (visual ? '<div class="msg-img">' + inner + '</div>'
+        : '<div class="bub ' + (m.failed ? 'failed' : '') + '" data-id="' + (m.id || '') + '">' + inner + (m.failed ? '<div style="font-size:12px">Failed, tap to retry</div>' : '') + '</div>') + '</div>';
   }
-  if (typing) html += '<div class="msg"><img class="av" src="' + esc(avatarOf(c)) + '"><div class="bub typing">typing...</div></div>';
+  if (typing && typingChat === name) html += '<div class="msg"><img class="av" src="' + esc(avatarOf(c)) + '"><div class="bub typing">typing...</div></div>';
   return '<div class="status"></div><div class="hd"><div class="left" id="h-back">' + ICON.back + '</div><span>' + esc(name) + '</span></div>' +
-    '<div class="body" style="display:flex;flex-direction:column;overflow:hidden"><div class="chat" id="chat-scroll">' + html + '</div></div>' +
-    '<div class="inputbar"><button class="plus" id="btn-img">＋</button><textarea class="input" id="chat-input" rows="1"></textarea><button class="send" id="chat-send">Send</button></div>';
+    '<div class="body" style="display:flex;flex-direction:column;overflow:hidden"><div class="chat" id="chat-scroll">' + more + html + '</div></div>' +
+    '<div class="inputbar"><button class="plus" id="btn-panel">＋</button><textarea class="input" id="chat-input" rows="1"></textarea><button class="plus" id="btn-emoji">🙂</button><button class="send" id="chat-send">Send</button></div>' +
+    '<div class="panel" id="panel" style="display:none">' + panelHTML() + '</div>';
 }
 
-
-/* ---------- 相册 ---------- */
-function allImages() {
-  const out = [];
-  for (const k of Object.keys(msgs)) {
-    for (const m of msgs[k]) if (m.kind === 'image' && m.dataUrl) out.push({ url: m.dataUrl, ts: m.ts, from: k });
-  }
-  for (const p of moments) for (const u of (p.images || [])) out.push({ url: u, ts: p.ts, from: p.author });
-  return out.sort((a, b) => b.ts - a.ts);
-}
-function viewAlbum() {
-  const imgs = allImages();
-  const grid = imgs.length ? '<div class="gal">' + imgs.map((i) => '<img src="' + i.url + '">').join('') + '</div>' : '<div class="empty">No photos yet</div>';
-  return '<div class="status"></div><div class="hd"><div class="left" id="h-back">' + ICON.back + '</div><span>Album</span></div><div class="body" style="background:#fff">' + grid + '</div>';
+function panelHTML() {
+  const items = [
+    ['Gallery', '🖼', 'gallery'], ['Camera', '📷', 'camera'], ['Location', '📍', 'location'], ['Favorites', '⭐', 'fav'],
+    ['Red Packet', '🧧', 'red'], ['Transfer', '➡️', 'transfer'], ['Gift', '🎁', 'gift'], ['Files', '📁', 'file'],
+    ['Music', '🎵', 'music'], ['Voice', '🎙', 'voice'], ['Group Tools', '▦', 'soon'], ['Contact', '👤', 'soon'],
+  ];
+  return items.map(([n, ic, act]) => '<div class="pitem" data-p="' + act + '"><div class="ico">' + ic + '</div><span>' + n + '</span></div>').join('');
 }
 
-/* ---------- 备忘录 ---------- */
-function viewNotes() {
-  const list = notes.slice().sort((a, b) => b.ts - a.ts).map((n) =>
-    '<div class="row" data-note="' + n.id + '"><div class="rmain"><span class="rname">' + esc(n.text.split('\n')[0].slice(0, 24)) + '</span>' +
-    '<span class="rmsg">' + esc(n.text.slice(0, 40)) + '</span></div><span class="rtime">' + fmtTime(n.ts) + '</span></div>').join('');
-  return '<div class="status"></div><div class="hd"><div class="left" id="h-back">' + ICON.back + '</div><span>备忘录</span><div class="right"><span id="note-add">' + ICON.plus + '</span></div></div>' +
-    '<div class="body"><div class="list">' + (list || '<div class="empty">No notes yet</div>') + '</div></div>';
-}
-
-/* ---------- 待办 ---------- */
-function viewTodos() {
-  const list = todos.map((t) =>
-    '<div class="row" data-todo="' + t.id + '"><span style="width:22px;text-align:center;font-size:18px;color:' + (t.done ? '#07C160' : '#c7c7c7') + '">' + (t.done ? '✓' : '○') + '</span>' +
-    '<div class="rmain"><span class="rname" style="' + (t.done ? 'color:#b2b2b2;text-decoration:line-through' : '') + '">' + esc(t.text) + '</span></div></div>').join('');
-  return '<div class="status"></div><div class="hd"><div class="left" id="h-back">' + ICON.back + '</div><span>待办</span><div class="right"><span id="todo-add">' + ICON.plus + '</span></div></div>' +
-    '<div class="body"><div class="list">' + (list || '<div class="empty">No tasks yet</div>') + '</div></div>';
-}
-
-/* ---------- 设置 ---------- */
-function viewSettings() {
-  const rows = [
-    ['Export data', 'export'],
-    ['Import data', 'import'],
-    ['Clear all data', 'clear'],
-  ].map(([n, a]) => '<div class="row" data-set="' + a + '"><div class="rmain"><span class="rname">' + n + '</span></div><span style="opacity:.5">' + ICON.arrow + '</span></div>').join('');
-  return '<div class="status"></div><div class="hd"><div class="left" id="h-back">' + ICON.back + '</div><span>设置</span></div>' +
-    '<div class="body"><div class="list">' + rows + '</div>' +
-    '<div style="padding:20px 16px;color:#999;font-size:13px;line-height:1.7">小手机 ' + APP_VERSION + '\n聊天记录保存在这台设备的浏览器里，不上传。</div></div>';
-}
-
-
-function importData() {
-  const inp = document.createElement('input');
-  inp.type = 'file';
-  inp.accept = 'application/json,.json';
-  inp.onchange = () => {
-    const f = inp.files[0]; if (!f) return;
-    const rd = new FileReader();
-    rd.onload = () => {
-      try {
-        const d = JSON.parse(String(rd.result));
-        if (d.msgs) msgs = d.msgs;
-        if (d.moments) moments = d.moments;
-        if (d.notes) notes = d.notes;
-        if (d.todos) todos = d.todos;
-        saveMsgs(); saveMoments(); saveNotes(); saveTodos();
-        alert('Imported');
-        render();
-      } catch (e) { alert('Bad file'); }
-    };
-    rd.readAsText(f);
-  };
-  inp.click();
-}
-
-function exportData() {
-  const data = { version: APP_VERSION, exportedAt: new Date().toISOString(), msgs: msgs, moments: moments, notes: notes, todos: todos };
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'mini-phone-backup.json';
-  a.click();
+function sizeText(n) {
+  if (n < 1024) return n + ' B';
+  if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+  return (n / 1024 / 1024).toFixed(1) + ' MB';
 }
 
 /* ---------- 朋友圈 ---------- */
@@ -449,8 +394,11 @@ function bind() {
     const input = app.querySelector('#chat-input');
     send.onclick = doSend;
     input.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); doSend(); } };
-    const img = app.querySelector('#btn-img');
-    if (img) img.onclick = pickImage;
+    const pb = app.querySelector('#btn-panel');
+    if (pb) pb.onclick = () => { const pn = app.querySelector('#panel'); if (pn) pn.style.display = pn.style.display === 'none' ? 'grid' : 'none'; fitViewport(); };
+    app.querySelectorAll('[data-p]').forEach((el) => { el.onclick = () => handlePanel(el.dataset.p); });
+    const eb = app.querySelector('#btn-emoji');
+    if (eb) eb.onclick = () => { const i2 = app.querySelector('#chat-input'); if (i2) { i2.value += '🙂'; i2.focus(); } };
     const sc = app.querySelector('#chat-scroll'); if (sc) sc.scrollTop = sc.scrollHeight;
     const more = app.querySelector('#chat-more');
     if (more) more.onclick = () => { chatLimit[current] = (chatLimit[current] || 40) + 40; render(); };
@@ -531,6 +479,34 @@ async function gen(name) {
   return null;
 }
 
+
+function handlePanel(act) {
+  const pn = app.querySelector('#panel'); if (pn) pn.style.display = 'none';
+  if (act === 'gallery') return pickImage();
+  if (act === 'camera') return pickImage(true);
+  if (act === 'file') return pickFile();
+  if (act === 'location') { const v = window.prompt('Location name', 'Here'); if (v) { push(current, { role: 'user', kind: 'location', text: v, ts: Date.now() }); render(); } return; }
+  if (act === 'red') { const v = window.prompt('Amount', '6.66'); if (v) { push(current, { role: 'user', kind: 'redpacket', amount: v, text: '[Red Packet]', ts: Date.now() }); render(); } return; }
+  if (act === 'transfer') { const v = window.prompt('Amount', '52.0'); if (v) { push(current, { role: 'user', kind: 'transfer', amount: v, text: '[Transfer]', ts: Date.now() }); render(); } return; }
+  if (act === 'gift') { push(current, { role: 'user', kind: 'gift', text: 'A little gift', ts: Date.now() }); render(); return; }
+  if (act === 'music') { const v = window.prompt('Song name'); if (v) { push(current, { role: 'user', kind: 'music', text: v, ts: Date.now() }); render(); } return; }
+  if (act === 'voice') { push(current, { role: 'user', kind: 'music', text: 'Voice message', ts: Date.now() }); render(); return; }
+  if (act === 'fav') { alert('Favorites is empty'); return; }
+  alert('Coming soon');
+}
+
+function pickFile() {
+  const inp = document.createElement('input'); inp.type = 'file';
+  inp.onchange = () => {
+    const f = inp.files[0]; if (!f) return;
+    if (f.size > 3 * 1024 * 1024) { alert('File too large (max 3MB)'); return; }
+    const rd = new FileReader();
+    rd.onload = () => { push(current, { role: 'user', kind: 'file', name: f.name, size: sizeText(f.size), text: f.name, ts: Date.now() }); render(); };
+    rd.readAsDataURL(f);
+  };
+  inp.click();
+}
+
 function compress(file, max) {
   return new Promise((res) => {
     const img = new Image(); const url = URL.createObjectURL(file);
@@ -538,8 +514,8 @@ function compress(file, max) {
     img.onerror = () => res(''); img.src = url;
   });
 }
-function pickImage() {
-  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+function pickImage(camera) {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; if (camera) inp.setAttribute('capture', 'environment');
   inp.onchange = async () => { const f = inp.files[0]; if (!f || !current) return; const u = await compress(f, 900); if (!u) return; push(current, { role: 'user', kind: 'image', dataUrl: u, text: '[图片]', ts: Date.now() }); render(); };
   inp.click();
 }
