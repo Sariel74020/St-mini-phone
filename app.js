@@ -1,8 +1,8 @@
 import { getContext } from '../../../extensions.js';
 
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.2.0';
 const LOG = (...a) => console.log('[mini-phone]', ...a);
-const K = { stickers: 'mp_v3_stickers', msgs: 'mp_v3_msgs', unread: 'mp_v3_unread', moments: 'mp_v3_moments', notes: 'mp_v3_notes', todos: 'mp_v3_todos' };
+const K = { cover: 'mp_v3_cover', wall: 'mp_v3_wall', status: 'mp_v3_status', stickers: 'mp_v3_stickers', msgs: 'mp_v3_msgs', unread: 'mp_v3_unread', moments: 'mp_v3_moments', notes: 'mp_v3_notes', todos: 'mp_v3_todos' };
 
 function lsGet(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } }
 
@@ -48,6 +48,7 @@ function flush() {
   if (dirty.has('notes')) idbSet(K.notes, notes);
   if (dirty.has('todos')) idbSet(K.todos, todos);
   if (dirty.has('stickers')) idbSet(K.stickers, stickers);
+  if (dirty.has('misc')) { idbSet(K.cover, cover); idbSet(K.wall, wall); idbSet(K.status, myStatus); }
   dirty.clear();
 }
 
@@ -57,12 +58,16 @@ let moments = [];
 let notes = [];
 let todos = [];
 let stickers = [];
+let cover = '';
+let wall = '';
+let myStatus = '';
 const saveMsgs = () => scheduleSave('msgs');
 const saveUnread = () => scheduleSave('unread');
 const saveMoments = () => scheduleSave('moments');
 const saveNotes = () => scheduleSave('notes');
 const saveTodos = () => scheduleSave('todos');
 const saveStickers = () => scheduleSave('stickers');
+const saveMisc = () => scheduleSave('misc');
 
 async function loadStore() {
   idb = await openDb();
@@ -77,6 +82,9 @@ async function loadStore() {
   notes = (await idbGet(K.notes)) ?? lsGet(K.notes, []) ?? [];
   todos = (await idbGet(K.todos)) ?? lsGet(K.todos, []) ?? [];
   stickers = (await idbGet(K.stickers)) ?? lsGet(K.stickers, []) ?? [];
+  cover = (await idbGet(K.cover)) ?? '';
+  wall = (await idbGet(K.wall)) ?? '';
+  myStatus = (await idbGet(K.status)) ?? '';
   // 首次迁移：把 localStorage 的旧数据写进 IDB
   if (idb) { idbSet(K.msgs, msgs); idbSet(K.moments, moments); idbSet(K.notes, notes); idbSet(K.todos, todos); }
 }
@@ -87,7 +95,7 @@ host.id = 'mp-host';
 host.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;width:100%;height:100%;z-index:2147483000;display:none;background:#EDEDED;';
 document.body.appendChild(host);
 const shadow = host.attachShadow({ mode: 'open' });
-shadow.innerHTML = '<style>' + ".app{position:fixed;top:0;left:0;right:0;bottom:0;width:100vw;height:100vh;display:flex;flex-direction:column;background:#EDEDED;color:#000;font-family:-apple-system,\"PingFang SC\",\"Noto Sans SC\",sans-serif;font-size:17px;overflow:hidden}.status{height:24px;flex:0 0 auto}.hd{height:44px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;position:relative;font-size:17px;font-weight:600}.hd .left,.hd .right{position:absolute;top:0;height:44px;display:flex;align-items:center;gap:18px}.hd .left{left:14px}.hd .right{right:14px}.hd svg{width:24px;height:24px;display:block}.body{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#EDEDED}.tabbar{height:56px;flex:0 0 auto;display:flex;background:#F7F7F7;border-top:0.5px solid rgba(0,0,0,.12)}.tabbar .t{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10px;color:#7a7a7a;position:relative}.tabbar .t.on{color:#07C160}.tabbar svg{width:26px;height:26px}.badge{position:absolute;top:4px;left:50%;margin-left:4px;min-width:16px;height:16px;border-radius:8px;background:#FA5151;color:#fff;font-size:10px;display:flex;align-items:center;justify-content:center;padding:0 4px}.row{display:flex;align-items:center;padding:10px 14px;background:#fff;border-bottom:.5px solid rgba(0,0,0,.08);gap:12px}.row:active{background:#e5e5e5}.av{width:48px;height:48px;border-radius:6px;object-fit:cover;background:#ddd;flex:0 0 auto}.av.sm{width:40px;height:40px}.av.lg{width:64px;height:64px;border-radius:8px}.rmain{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}.rtop{display:flex;justify-content:space-between;align-items:baseline}.rname{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rtime{font-size:12px;color:#b2b2b2;flex:0 0 auto;margin-left:8px}.rmsg{font-size:14px;color:#999;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.unread{min-width:18px;height:18px;border-radius:9px;background:#FA5151;color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center;padding:0 5px;flex:0 0 auto}.sechead{padding:8px 14px;font-size:13px;color:#888;background:#EDEDED}.list{background:#fff}.me-head{display:flex;gap:14px;padding:22px 16px 16px;background:#fff}.me-name{font-size:20px;font-weight:600}.me-id{font-size:14px;color:#8a8a8a;margin-top:6px}.chat{flex:1 1 auto;overflow-y:auto;padding:10px 10px 14px;background:#EDEDED}.day{text-align:center;font-size:12px;color:#b2b2b2;margin:10px 0}.more{text-align:center;font-size:13px;color:#576B95;padding:8px 0}.msg{display:flex;gap:8px;margin-bottom:14px;align-items:flex-start}.msg.me{flex-direction:row-reverse}.msg .av{width:40px;height:40px;border-radius:4px}.bub{max-width:68%;padding:9px 12px;border-radius:4px;background:#fff;font-size:16px;line-height:1.45;word-break:break-word}.msg.me .bub{background:#95EC69}.bub img{max-width:200px;display:block;border-radius:4px}.msg-img img{max-width:190px;display:block;border-radius:6px}.bub.failed{background:#ffecec;color:#c33}.typing{color:#999;font-size:14px}.inputbar{flex:0 0 auto;display:flex;gap:8px;padding:8px 10px;background:#F7F7F7;border-top:.5px solid rgba(0,0,0,.12);align-items:flex-end}.input{flex:1;min-height:36px;max-height:100px;padding:8px 10px;border-radius:4px;border:none;outline:none;font-size:16px;background:#fff;resize:none}.send{background:#07C160;color:#fff;border:none;border-radius:4px;padding:9px 14px;font-size:15px}.plus{width:34px;height:34px;border-radius:50%;background:#fff;border:none;font-size:20px;line-height:1}.empty{padding:80px 20px;text-align:center;color:#b2b2b2;font-size:14px}.sheet{position:absolute;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;z-index:5}.sheet .box{width:100%;background:#f7f7f7;border-radius:12px 12px 0 0;overflow:hidden}.sheet .it{padding:16px;text-align:center;background:#fff;border-bottom:.5px solid #eee;font-size:17px}.sheet .cancel{padding:16px;text-align:center;background:#fff;color:#888}.searchbar{padding:8px 12px;background:#EDEDED}.searchbar input{width:100%;padding:8px 10px;border-radius:6px;border:none;background:#fff;font-size:15px}.gal{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:3px}.gal img{width:100%;aspect-ratio:1/1;object-fit:cover}.composer{padding:10px 12px;background:#fff;display:flex;flex-direction:column;gap:8px;border-bottom:8px solid #EDEDED}.composer .send{align-self:flex-end}.pf-head{display:flex;gap:16px;padding:24px 16px;background:#fff;align-items:center;border-bottom:8px solid #EDEDED}.pf-name{font-size:22px;font-weight:600}.pf-line{font-size:14px;color:#8a8a8a;margin-top:5px}.pf-desc{padding:12px 16px;background:#fff;font-size:15px;line-height:1.6;white-space:pre-wrap;color:#333}.pf-thumbs{display:flex;gap:4px;margin-left:auto}.pf-thumbs img,.pf-thumbs .ph{width:40px;height:40px;border-radius:4px;object-fit:cover;background:#f0f0f0}.post{background:#fff;padding:14px 14px 10px;border-bottom:1px solid #f0f0f0}.post-head{display:flex;gap:10px;align-items:center}.post-text{margin:8px 0 6px;font-size:16px;line-height:1.5;white-space:pre-wrap}.post-imgs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:6px 0}.post-imgs img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:4px}.post-actions{display:flex;gap:22px;color:#576B95;font-size:14px;padding-top:4px}.like.on{color:#FA5151}.cmts{margin-top:8px;background:#f7f7f7;border-radius:4px;padding:8px;font-size:14px;line-height:1.7}.cmt b{color:#576B95;font-weight:600}.panel{background:#F7F7F7;border-top:.5px solid rgba(0,0,0,.1);padding:14px 8px 6px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px 4px}.pitem{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;color:#7a7a7a}.pitem .ico{width:56px;height:56px;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:24px}.filecard{display:flex;gap:10px;align-items:center;min-width:180px}.filecard .fico{width:40px;height:48px;border-radius:4px;background:#FA5151;color:#fff;font-size:10px;display:flex;align-items:center;justify-content:center;font-weight:700}.filecard .fname{font-size:14px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.filecard .fsize{font-size:11px;color:#999}.card{border-radius:6px;padding:10px 12px;min-width:150px}.card .amt{font-size:18px;font-weight:600}.card .sub{font-size:12px;opacity:.8;margin-top:4px}.emoji{font-size:30px;padding:6px 10px}.stk{font-size:44px;line-height:1}.spane{background:#F7F7F7;border-top:.5px solid rgba(0,0,0,.1);padding:10px;display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.spane .st{background:#fff;border-radius:8px;height:56px;display:flex;align-items:center;justify-content:center;font-size:26px}.spane .st img{width:44px;height:44px;object-fit:contain}.avtxt{display:flex;align-items:center;justify-content:center;background:#07C160;color:#fff;font-size:18px;font-weight:600}.audio{display:flex;align-items:center;gap:8px;min-width:110px}" + '</style><div class="app" id="app"></div>';
+shadow.innerHTML = '<style>' + ".app{position:fixed;top:0;left:0;right:0;bottom:0;width:100vw;height:100vh;display:flex;flex-direction:column;background:#EDEDED;color:#000;font-family:-apple-system,\"PingFang SC\",\"Noto Sans SC\",sans-serif;font-size:17px;overflow:hidden}.status{height:24px;flex:0 0 auto}.hd{height:44px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;position:relative;font-size:17px;font-weight:600}.hd .left,.hd .right{position:absolute;top:0;height:44px;display:flex;align-items:center;gap:18px}.hd .left{left:14px}.hd .right{right:14px}.hd svg{width:24px;height:24px;display:block}.body{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#EDEDED}.tabbar{height:56px;flex:0 0 auto;display:flex;background:#F7F7F7;border-top:0.5px solid rgba(0,0,0,.12)}.tabbar .t{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10px;color:#7a7a7a;position:relative}.tabbar .t.on{color:#07C160}.tabbar svg{width:26px;height:26px}.badge{position:absolute;top:4px;left:50%;margin-left:4px;min-width:16px;height:16px;border-radius:8px;background:#FA5151;color:#fff;font-size:10px;display:flex;align-items:center;justify-content:center;padding:0 4px}.row{display:flex;align-items:center;padding:10px 14px;background:#fff;border-bottom:.5px solid rgba(0,0,0,.08);gap:12px}.row:active{background:#e5e5e5}.av{width:48px;height:48px;border-radius:6px;object-fit:cover;background:#ddd;flex:0 0 auto}.av.sm{width:40px;height:40px}.av.lg{width:64px;height:64px;border-radius:8px}.rmain{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}.rtop{display:flex;justify-content:space-between;align-items:baseline}.rname{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rtime{font-size:12px;color:#b2b2b2;flex:0 0 auto;margin-left:8px}.rmsg{font-size:14px;color:#999;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.unread{min-width:18px;height:18px;border-radius:9px;background:#FA5151;color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center;padding:0 5px;flex:0 0 auto}.sechead{padding:8px 14px;font-size:13px;color:#888;background:#EDEDED}.list{background:#fff}.me-head{display:flex;gap:14px;padding:22px 16px 16px;background:#fff}.me-name{font-size:20px;font-weight:600}.me-id{font-size:14px;color:#8a8a8a;margin-top:6px}.chat{flex:1 1 auto;overflow-y:auto;padding:10px 10px 14px;background:#EDEDED}.day{text-align:center;font-size:12px;color:#b2b2b2;margin:10px 0}.more{text-align:center;font-size:13px;color:#576B95;padding:8px 0}.msg{display:flex;gap:8px;margin-bottom:14px;align-items:flex-start}.msg.me{flex-direction:row-reverse}.msg .av{width:40px;height:40px;border-radius:4px}.bub{max-width:68%;padding:9px 12px;border-radius:4px;background:#fff;font-size:16px;line-height:1.45;word-break:break-word}.msg.me .bub{background:#95EC69}.bub img{max-width:200px;display:block;border-radius:4px}.msg-img img{max-width:190px;display:block;border-radius:6px}.bub.failed{background:#ffecec;color:#c33}.typing{color:#999;font-size:14px}.inputbar{flex:0 0 auto;display:flex;gap:8px;padding:8px 10px;background:#F7F7F7;border-top:.5px solid rgba(0,0,0,.12);align-items:flex-end}.input{flex:1;min-height:36px;max-height:100px;padding:8px 10px;border-radius:4px;border:none;outline:none;font-size:16px;background:#fff;resize:none}.send{background:#07C160;color:#fff;border:none;border-radius:4px;padding:9px 14px;font-size:15px}.plus{width:34px;height:34px;border-radius:50%;background:#fff;border:none;font-size:20px;line-height:1}.empty{padding:80px 20px;text-align:center;color:#b2b2b2;font-size:14px}.sheet{position:absolute;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;z-index:5}.sheet .box{width:100%;background:#f7f7f7;border-radius:12px 12px 0 0;overflow:hidden}.sheet .it{padding:16px;text-align:center;background:#fff;border-bottom:.5px solid #eee;font-size:17px}.sheet .cancel{padding:16px;text-align:center;background:#fff;color:#888}.searchbar{padding:8px 12px;background:#EDEDED}.searchbar input{width:100%;padding:8px 10px;border-radius:6px;border:none;background:#fff;font-size:15px}.gal{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:3px}.gal img{width:100%;aspect-ratio:1/1;object-fit:cover}.composer{padding:10px 12px;background:#fff;display:flex;flex-direction:column;gap:8px;border-bottom:8px solid #EDEDED}.composer .send{align-self:flex-end}.pf-head{display:flex;gap:16px;padding:24px 16px;background:#fff;align-items:center;border-bottom:8px solid #EDEDED}.pf-name{font-size:22px;font-weight:600}.pf-line{font-size:14px;color:#8a8a8a;margin-top:5px}.pf-desc{padding:12px 16px;background:#fff;font-size:15px;line-height:1.6;white-space:pre-wrap;color:#333}.pf-thumbs{display:flex;gap:4px;margin-left:auto}.pf-thumbs img,.pf-thumbs .ph{width:40px;height:40px;border-radius:4px;object-fit:cover;background:#f0f0f0}.post{background:#fff;padding:14px 14px 10px;border-bottom:1px solid #f0f0f0}.post-head{display:flex;gap:10px;align-items:center}.post-text{margin:8px 0 6px;font-size:16px;line-height:1.5;white-space:pre-wrap}.post-imgs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:6px 0}.post-imgs img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:4px}.post-actions{display:flex;gap:22px;color:#576B95;font-size:14px;padding-top:4px}.like.on{color:#FA5151}.cmts{margin-top:8px;background:#f7f7f7;border-radius:4px;padding:8px;font-size:14px;line-height:1.7}.cmt b{color:#576B95;font-weight:600}.panel{background:#F7F7F7;border-top:.5px solid rgba(0,0,0,.1);padding:14px 8px 6px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px 4px}.pitem{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;color:#7a7a7a}.pitem .ico{width:56px;height:56px;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:24px}.filecard{display:flex;gap:10px;align-items:center;min-width:180px}.filecard .fico{width:40px;height:48px;border-radius:4px;background:#FA5151;color:#fff;font-size:10px;display:flex;align-items:center;justify-content:center;font-weight:700}.filecard .fname{font-size:14px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.filecard .fsize{font-size:11px;color:#999}.card{border-radius:6px;padding:10px 12px;min-width:150px}.card .amt{font-size:18px;font-weight:600}.card .sub{font-size:12px;opacity:.8;margin-top:4px}.emoji{font-size:30px;padding:6px 10px}.stk{font-size:44px;line-height:1}.spane{background:#F7F7F7;border-top:.5px solid rgba(0,0,0,.1);padding:10px;display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.spane .st{background:#fff;border-radius:8px;height:56px;display:flex;align-items:center;justify-content:center;font-size:26px}.spane .st img{width:44px;height:44px;object-fit:contain}.avtxt{display:flex;align-items:center;justify-content:center;background:#07C160;color:#fff;font-size:18px;font-weight:600}.audio{display:flex;align-items:center;gap:8px;min-width:110px}.cover{height:180px;background:#3a4a6b;display:flex;align-items:flex-end;justify-content:flex-end;padding:10px}.cov-tip{color:rgba(255,255,255,.8);font-size:12px}.me-status{font-size:13px;color:#8a8a8a;margin-top:6px}" + '</style><div class="app" id="app"></div>';
 
 const app = shadow.getElementById('app');
 let ctx = getContext();
@@ -249,11 +257,11 @@ function viewDiscover() {
 }
 
 function viewMe() {
-  const rows = [['Album', 'album'], ['Notes', 'notes'], ['To-do', 'todos'], ['Pay and Services', ''], ['Favorites', ''], ['Settings', 'settings']]
+  const rows = [['Status', 'status'], ['My Posts', 'myposts'], ['Album', 'album'], ['Notes', 'notes'], ['To-do', 'todos'], ['Favorites', ''], ['Settings', 'settings']]
     .map(([n, a]) => '<div class="row" ' + (a ? 'data-act="' + a + '"' : '') + '><div class="rmain"><span class="rname">' + n + '</span></div><span style="opacity:.5">' + ICON.arrow + '</span></div>').join('');
   return header('Me', { search: false, plus: false, close: true }) +
     '<div class="body"><div class="me-head">' + meHTML('av lg') +
-    '<div><div class="me-name">' + esc(ctx.name1 || '我') + '</div><div class="me-id">Weixin ID: ' + esc('wxid_' + String(ctx.name1 || 'user').toLowerCase().replace(/\s+/g, '')) + '</div></div></div>' +
+    '<div><div class="me-name">' + esc(ctx.name1 || '我') + '</div>' + (myStatus ? '<div class="me-status">' + esc(myStatus) + '</div>' : '') + '<div class="me-id">Weixin ID: ' + esc('wxid_' + String(ctx.name1 || 'user').toLowerCase().replace(/\s+/g, '')) + '</div></div></div>' +
     '<div class="list">' + rows + '</div></div>' + tabbar('me');
 }
 
@@ -397,7 +405,7 @@ function viewTodos() {
   return '<div class="status"></div><div class="hd"><div class="left" id="h-back">' + ICON.back + '</div><span>To-do</span><div class="right"><span id="todo-add">' + ICON.plus + '</span></div></div><div class="body"><div class="list">' + (list || '<div class="empty">No tasks yet</div>') + '</div></div>';
 }
 function viewSettings() {
-  const rows = [['Export data', 'export'], ['Import data', 'import'], ['Clear all data', 'clear']].map(([n, a]) => '<div class="row" data-set="' + a + '"><div class="rmain"><span class="rname">' + n + '</span></div><span style="opacity:.5">' + ICON.arrow + '</span></div>').join('');
+  const rows = [['Chat background', 'wall'], ['Export data', 'export'], ['Import data', 'import'], ['Clear all data', 'clear']].map(([n, a]) => '<div class="row" data-set="' + a + '"><div class="rmain"><span class="rname">' + n + '</span></div><span style="opacity:.5">' + ICON.arrow + '</span></div>').join('');
   return '<div class="status"></div><div class="hd"><div class="left" id="h-back">' + ICON.back + '</div><span>Settings</span></div><div class="body"><div class="list">' + rows + '</div><div style="padding:20px 16px;color:#999;font-size:13px;line-height:1.7">Mini Phone ' + APP_VERSION + '\nData stays on this device.</div></div>';
 }
 function exportData() {
@@ -454,8 +462,12 @@ function pickFile() {
   inp.click();
 }
 
-function viewMoments() {
-  const list = moments.slice().sort((a, b) => b.ts - a.ts);
+function coverHTML() {
+  const style = cover ? 'background-image:url(' + JSON.stringify(cover) + ');background-size:cover;background-position:center' : 'background:linear-gradient(135deg,#5b6ea8,#2f3b5c)';
+  return '<div class="cover" id="mom-cover" style="' + style + '"><span class="cov-tip">' + (cover ? '' : 'Tap to set cover') + '</span></div>';
+}
+function viewMoments(onlyMine) {
+  const list = moments.slice().filter((x) => (onlyMine ? x.mine : true)).sort((a, b) => b.ts - a.ts);
   const posts = list.map((p) => {
     const liked = (p.likes || []).includes(ctx.name1 || '我');
     const imgs = (p.images || []).length ? '<div class="post-imgs">' + p.images.map((u) => '<img src="' + u + '">').join('') + '</div>' : '';
@@ -469,7 +481,7 @@ function viewMoments() {
       '<span data-cmt="' + p.id + '">💬 Comment</span></div>' + likes + (cmts ? '<div class="cmts">' + cmts + '</div>' : '') + '</div>';
   }).join('');
   return '<div class="status"></div><div class="hd"><div class="left" id="h-back">' + ICON.back + '</div><span>Moments</span><div class="right"><span id="mom-img">' + ICON.plus + '</span></div></div>' +
-    '<div class="body"><div class="composer"><textarea class="input" id="mom-input" rows="2" placeholder="Say something..."></textarea>' +
+    '<div class="body">' + coverHTML() + '<div class="composer"><textarea class="input" id="mom-input" rows="2" placeholder="Say something..."></textarea>' +
     '<div style="display:flex;gap:8px;align-items:center"><button class="plus" id="mom-pick" style="width:auto;padding:6px 12px;border-radius:6px;background:#f0f0f0;font-size:14px">＋ Photo</button><button class="send" id="mom-send" style="margin-left:auto">Post</button></div>' +
     '<div id="mom-preview" class="post-imgs"></div></div>' + (posts || '<div class="empty">No moments yet</div>') + '</div>';
 }
@@ -540,6 +552,7 @@ async function aiReact() {
 function render() {
   let html;
   if (page === 'moments') html = viewMoments();
+  else if (page === 'myposts') html = viewMoments(true);
   else if (page === 'album') html = viewAlbum();
   else if (page === 'notes') html = viewNotes();
   else if (page === 'todos') html = viewTodos();
@@ -568,7 +581,9 @@ function bind() {
   const ta = app.querySelector('#todo-add');
   if (ta) ta.onclick = () => { const v = window.prompt('New task'); if (!v) return; todos.push({ id: 't' + Date.now(), text: v, done: false }); saveTodos(); render(); };
   app.querySelectorAll('[data-todo]').forEach((el) => { el.onclick = () => { const t = todos.find((x) => x.id === el.dataset.todo); if (!t) return; t.done = !t.done; saveTodos(); render(); }; });
-  app.querySelectorAll('[data-set]').forEach((el) => { el.onclick = () => { if (el.dataset.set === 'import') { importData(); return; } if (el.dataset.set === 'export') exportData(); else if (confirm('Clear chats, moments, notes and tasks? This cannot be undone.')) { msgs = {}; unread = {}; moments = []; notes = []; todos = []; saveMsgs(); saveUnread(); saveMoments(); saveNotes(); saveTodos(); render(); } }; });
+  app.querySelectorAll('[data-set]').forEach((el) => { el.onclick = () => {
+    if (el.dataset.set === 'wall') { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.onchange = async () => { const f = inp.files[0]; if (!f) return; const u = await compress(f, 900); if (!u) return; wall = u; saveMisc(); alert('Background set'); render(); }; inp.click(); return; }
+    if (el.dataset.set === 'import') { importData(); return; } if (el.dataset.set === 'export') exportData(); else if (confirm('Clear chats, moments, notes and tasks? This cannot be undone.')) { msgs = {}; unread = {}; moments = []; notes = []; todos = []; saveMsgs(); saveUnread(); saveMoments(); saveNotes(); saveTodos(); render(); } }; });
   app.querySelectorAll('[data-like]').forEach((el) => { el.onclick = () => toggleLike(el.dataset.like); });
   app.querySelectorAll('[data-cmt]').forEach((el) => { el.onclick = () => addComment(el.dataset.cmt); });
   app.querySelectorAll('[data-del-post]').forEach((el) => { el.onclick = () => delPost(el.dataset.delPost); });
@@ -577,12 +592,16 @@ function bind() {
   if (close) close.onclick = () => { host.style.display = 'none'; };
   const mp = app.querySelector('#mom-pick');
   if (mp) mp.onclick = pickMomentImage;
+  const cv = app.querySelector('#mom-cover');
+  if (cv) cv.onclick = () => { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.onchange = async () => { const f = inp.files[0]; if (!f) return; const u = await compress(f, 900); if (!u) return; cover = u; saveMisc(); render(); }; inp.click(); };
   const asv = app.querySelector('#alb-save');
   if (asv) asv.onclick = saveAlbum;
   const acl = app.querySelector('#alb-clear');
   if (acl) acl.onclick = clearAlbum;
   const back = app.querySelector('#h-back');
   if (back) back.onclick = () => { if (page) { page = null; } else { current = null; } render(); };
+  app.querySelectorAll('[data-act="status"]').forEach((el) => { el.onclick = () => { const v = window.prompt('Status', myStatus || ''); if (v === null) return; myStatus = v; saveMisc(); render(); }; });
+  app.querySelectorAll('[data-act="myposts"]').forEach((el) => { el.onclick = () => { page = 'myposts'; render(); }; });
   const more = app.querySelector('#pf-more');
   if (more) more.onclick = () => { const d = app.querySelector('#pf-desc'); if (d) d.style.display = d.style.display === 'none' ? 'block' : 'none'; };
   const pedit = app.querySelector('#pf-edit');
@@ -656,7 +675,13 @@ async function doSend() {
   const r = await gen(chatName, prev && prev.role === 'char');
   typing = false; typingChat = null;
   if (r) {
-    const parts = r.split(/\n+/).map((x) => x.trim()).filter(Boolean).slice(0, 5);
+    const raw = r.split(/\n+/).map((x) => x.trim()).filter(Boolean);
+    const merged = [];
+    for (const line of raw) {
+      if (merged.length && line.length <= 9) merged[merged.length - 1] += ' ' + line;
+      else merged.push(line);
+    }
+    const parts = merged.slice(0, 3);
     for (let i = 0; i < parts.length; i++) {
       push(current, { role: 'char', text: parts[i], ts: Date.now() });
       render();
@@ -691,7 +716,8 @@ async function gen(name, avoid) {
     '【现在】' + fmtNow() + '（北京时间）。',
     '【规则】你是个正常人，先回应她这句话本身。只有当她说「锁抖音/小红书/B站/夸克 X分钟」这类明确的锁手机请求时，才回一句「锁了，X分钟」。其它话题一律不要提锁手机，不要无缘无故说「锁了」。',
     '【格式】只输出你说出口的话。禁止动作描写、心理描写、场景描写。禁止时间、昵称、「微信」这类前缀。不要重复你之前说过的话。',
-    '【场景】你在微信上和' + (ctx.name1 || '她') + '聊天，短句口语，一行一句话，最多三行。',
+    '【场景】你在微信上和' + (ctx.name1 || '她') + '聊天。',
+    '【风格】一次说三四十字，一两句话就够，口语。带点玩笑和揶揄，可以逗她，别太正经。偶尔黏人一点（提醒吃饭、催睡觉、说想她），但不要油腻、不要用力过猛。',
     '【可选】偶尔（不要每条都加）可以单独一行发个表情包，写 [表情]🐶；也可以单独一行发语音，写 [语音] 加想说的话。',
     avoid ? '【注意】不要和上一句一样。' : '',
     '【最近】',
