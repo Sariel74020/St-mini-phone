@@ -1,6 +1,6 @@
 import { getContext } from '../../../extensions.js';
 
-const APP_VERSION = '0.9.4';
+const APP_VERSION = '0.9.5';
 const LOG = (...a) => console.log('[mini-phone]', ...a);
 const K = { msgs: 'mp_v3_msgs', unread: 'mp_v3_unread', moments: 'mp_v3_moments', notes: 'mp_v3_notes', todos: 'mp_v3_todos' };
 
@@ -281,6 +281,95 @@ function sizeText(n) {
 }
 
 /* ---------- 朋友圈 ---------- */
+function allImages() {
+  const out = [];
+  for (const k of Object.keys(msgs)) for (const m of msgs[k]) if (m.kind === 'image' && m.dataUrl) out.push({ url: m.dataUrl, ts: m.ts, from: k });
+  for (const post of moments) for (const u of (post.images || [])) out.push({ url: u, ts: post.ts, from: post.author });
+  return out.sort((a, b) => b.ts - a.ts);
+}
+function viewAlbum() {
+  const imgs = allImages();
+  const grid = imgs.length ? '<div class="gal">' + imgs.map((i) => '<img src="' + i.url + '">').join('') + '</div>' : '<div class="empty">No photos yet</div>';
+  return '<div class="status"></div><div class="hd"><div class="left" id="h-back">' + ICON.back + '</div><span>Album</span><div class="right"><span id="alb-save" style="font-size:14px">Save</span><span id="alb-clear" style="font-size:14px;color:#FA5151">Clear</span></div></div><div class="body" style="background:#fff">' + grid + '</div>';
+}
+function saveAlbum() {
+  const imgs = allImages();
+  if (!imgs.length) { alert('No photos'); return; }
+  imgs.forEach((it, idx) => { const a = document.createElement('a'); a.href = it.url; a.download = 'mini-phone-' + (idx + 1) + '.jpg'; a.click(); });
+  alert('Saved ' + imgs.length + ' photo(s)');
+}
+function clearAlbum() {
+  if (!confirm('Delete all photos in Album?')) return;
+  for (const k of Object.keys(msgs)) msgs[k] = msgs[k].filter((m) => m.kind !== 'image');
+  for (const post of moments) post.images = [];
+  saveMsgs(); saveMoments(); render();
+}
+function viewNotes() {
+  const list = notes.slice().sort((a, b) => b.ts - a.ts).map((n) => '<div class="row" data-note="' + n.id + '"><div class="rmain"><span class="rname">' + esc(n.text.split('\n')[0].slice(0, 24)) + '</span><span class="rmsg">' + esc(n.text.slice(0, 40)) + '</span></div><span class="rtime">' + fmtTime(n.ts) + '</span></div>').join('');
+  return '<div class="status"></div><div class="hd"><div class="left" id="h-back">' + ICON.back + '</div><span>Notes</span><div class="right"><span id="note-add">' + ICON.plus + '</span></div></div><div class="body"><div class="list">' + (list || '<div class="empty">No notes yet</div>') + '</div></div>';
+}
+function viewTodos() {
+  const list = todos.map((t) => '<div class="row" data-todo="' + t.id + '"><span style="width:22px;text-align:center;font-size:18px;color:' + (t.done ? '#07C160' : '#c7c7c7') + '">' + (t.done ? '✓' : '○') + '</span><div class="rmain"><span class="rname" style="' + (t.done ? 'color:#b2b2b2;text-decoration:line-through' : '') + '">' + esc(t.text) + '</span></div></div>').join('');
+  return '<div class="status"></div><div class="hd"><div class="left" id="h-back">' + ICON.back + '</div><span>To-do</span><div class="right"><span id="todo-add">' + ICON.plus + '</span></div></div><div class="body"><div class="list">' + (list || '<div class="empty">No tasks yet</div>') + '</div></div>';
+}
+function viewSettings() {
+  const rows = [['Export data', 'export'], ['Import data', 'import'], ['Clear all data', 'clear']].map(([n, a]) => '<div class="row" data-set="' + a + '"><div class="rmain"><span class="rname">' + n + '</span></div><span style="opacity:.5">' + ICON.arrow + '</span></div>').join('');
+  return '<div class="status"></div><div class="hd"><div class="left" id="h-back">' + ICON.back + '</div><span>Settings</span></div><div class="body"><div class="list">' + rows + '</div><div style="padding:20px 16px;color:#999;font-size:13px;line-height:1.7">Mini Phone ' + APP_VERSION + '\nData stays on this device.</div></div>';
+}
+function exportData() {
+  const data = { version: APP_VERSION, exportedAt: new Date().toISOString(), msgs: msgs, moments: moments, notes: notes, todos: todos };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'mini-phone-backup.json';
+  a.click();
+}
+function importData() {
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = 'application/json,.json';
+  inp.onchange = () => {
+    const f = inp.files[0]; if (!f) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      try {
+        const d = JSON.parse(String(rd.result));
+        if (d.msgs) msgs = d.msgs;
+        if (d.moments) moments = d.moments;
+        if (d.notes) notes = d.notes;
+        if (d.todos) todos = d.todos;
+        saveMsgs(); saveMoments(); saveNotes(); saveTodos();
+        alert('Imported'); render();
+      } catch (e) { alert('Bad file'); }
+    };
+    rd.readAsText(f);
+  };
+  inp.click();
+}
+function handlePanel(act) {
+  const pn = app.querySelector('#panel'); if (pn) pn.style.display = 'none';
+  if (act === 'gallery') return pickImage();
+  if (act === 'camera') return pickImage(true);
+  if (act === 'file') return pickFile();
+  if (act === 'location') { const v = window.prompt('Location name', 'Here'); if (v) { push(current, { role: 'user', kind: 'location', text: v, ts: Date.now() }); render(); } return; }
+  if (act === 'red') { const v = window.prompt('Amount', '6.66'); if (v) { push(current, { role: 'user', kind: 'redpacket', amount: v, text: '[Red Packet]', ts: Date.now() }); render(); } return; }
+  if (act === 'transfer') { const v = window.prompt('Amount', '52.0'); if (v) { push(current, { role: 'user', kind: 'transfer', amount: v, text: '[Transfer]', ts: Date.now() }); render(); } return; }
+  if (act === 'gift') { push(current, { role: 'user', kind: 'gift', text: 'A little gift', ts: Date.now() }); render(); return; }
+  if (act === 'music') { const v = window.prompt('Song name'); if (v) { push(current, { role: 'user', kind: 'music', text: v, ts: Date.now() }); render(); } return; }
+  if (act === 'voice') { push(current, { role: 'user', kind: 'music', text: 'Voice message', ts: Date.now() }); render(); return; }
+  if (act === 'fav') { alert('Favorites is empty'); return; }
+  alert('Coming soon');
+}
+function pickFile() {
+  const inp = document.createElement('input'); inp.type = 'file';
+  inp.onchange = () => {
+    const f = inp.files[0]; if (!f) return;
+    if (f.size > 3 * 1024 * 1024) { alert('File too large (max 3MB)'); return; }
+    push(current, { role: 'user', kind: 'file', name: f.name, size: sizeText(f.size), text: f.name, ts: Date.now() });
+    render();
+  };
+  inp.click();
+}
+
 function viewMoments() {
   const list = moments.slice().sort((a, b) => b.ts - a.ts);
   const posts = list.map((p) => {
