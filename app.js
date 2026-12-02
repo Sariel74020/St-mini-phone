@@ -1,6 +1,6 @@
 import { getContext } from '../../../extensions.js';
 
-const APP_VERSION = '1.4.0';
+const APP_VERSION = '1.4.1';
 const LOG = (...a) => console.log('[mini-phone]', ...a);
 const K = { cover: 'mp_v3_cover', wall: 'mp_v3_wall', status: 'mp_v3_status', stickers: 'mp_v3_stickers', msgs: 'mp_v3_msgs', unread: 'mp_v3_unread', moments: 'mp_v3_moments', notes: 'mp_v3_notes', todos: 'mp_v3_todos' };
 
@@ -715,14 +715,27 @@ const LOCK_APPS = [
   { re: /edge/i, pkg: 'com.microsoft.emmx', name: 'Edge' },
   { re: /易次元/, pkg: 'com.netease.a13.avg', name: '易次元' },
 ];
+const CN_NUM = { '一': 1, '二': 2, '两': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9, '十': 10 };
+function parseMins(text) {
+  let m = /(\d+)\s*分钟/.exec(text);
+  if (m) return Number(m[1]);
+  m = /(\d+(?:\.\d+)?)\s*(?:个)?\s*(小时|钟头|h)/i.exec(text);
+  if (m) return Math.round(parseFloat(m[1]) * 60);
+  if (/半\s*(个)?\s*(小时|钟头)/.test(text)) return 30;
+  m = /([一二两三四五六七八九十])\s*(?:个)?\s*(小时|钟头)/.exec(text);
+  if (m) return CN_NUM[m[1]] * 60;
+  m = /([一二两三四五六七八九十])\s*分钟/.exec(text);
+  if (m) return CN_NUM[m[1]];
+  return 0;
+}
+
 function notifyLock(text) {
   try {
     const hits = LOCK_APPS.filter((a) => a.re.test(text));
     if (!hits.length) return;
     const wants = /锁/.test(text) || /\d+\s*分钟/.test(text) || /(玩|刷|看)/.test(text) || /(不聊|不跟你|不理你|走了|去睡)/.test(text);
     if (!wants) return;
-    const m = /(\d+)\s*分钟/.exec(text);
-    const mins = m ? Number(m[1]) : 5;
+    const mins = parseMins(text) || 5;
     const items = hits.map((a) => ({ pkg: a.pkg, mins: mins, name: a.name }));
     fetch('http://127.0.0.1:8899/chat', {
       method: 'POST',
