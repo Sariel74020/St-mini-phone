@@ -1,6 +1,6 @@
 import { getContext } from '../../../extensions.js';
 
-const APP_VERSION = '0.6.1';
+const APP_VERSION = '0.6.2';
 const LOG = (...a) => console.log('[mini-phone]', ...a);
 const K = { msgs: 'mp_v3_msgs', unread: 'mp_v3_unread', moments: 'mp_v3_moments' };
 
@@ -87,6 +87,9 @@ function cleanReply(t) {
   x = x.replace(/微信\s*\S{1,6}\s*[·・:：]\s*\d{1,2}[:：]\d{2}/g, ' ');
   x = x.replace(/\S{1,6}\s*[·・]\s*\d{1,2}[:：]\d{2}/g, ' ');
   x = x.replace(/\[图片[^\]]*\]/g, ' ');
+  x = x.replace(/^\s*微信\s*[·・]\s*\S{1,6}\s*\d{1,2}[:：]\d{2}\s*$/gm, ' ');
+  x = x.replace(/^\s*时间\s*\d{1,2}[:：]\d{2}\s*$/gm, ' ');
+  x = x.replace(/^\s*\d{1,2}[:：]\d{2}\s*$/gm, ' ');
   x = x.replace(/\[消息\]/g, ' ');
   x = x.replace(/[ \t]+/g, ' ');
   x = x.replace(/\n{3,}/g, '\n\n');
@@ -345,7 +348,8 @@ async function gen(name) {
   const history = arr.map((m) => (m.role === 'user' ? '她：' : '你：') + (m.text || '')).join('\n');
   const prompt = [(c.data && c.data.description) || '', '【现在】' + fmtNow() + '（北京时间）。' + '【能力】你能直接控制她的手机：她说「锁抖音/小红书/B站/夸克五分钟」这类话时，系统会自动执行。你只需要淡淡回一句「锁了，五分钟」或「行，五分钟」，不要说你做不到，不要让她自己锁，不要讲规矩分不分白天。' +
     '【能力】你能直接控制她的手机：她说「锁抖音/小红书/B站/夸克五分钟」这类话时，系统会自动执行。你只回一句「锁了，五分钟」这类短话，不要说你做不到，不要让她自己锁，不要分白天晚上。' +
-    '【场景】你在微信上和' + (ctx.name1 || '她') + '聊天，短句口语，一行一句话，每行会单独变成一条消息，最多三行，直接说内容。', '【最近】', history].filter(Boolean).join('\n');
+    '【格式】只输出你说出口的话。禁止动作描写、心理描写、场景描写（比如「我盯着屏幕」这类一律不写）。禁止写时间、昵称、「微信」这类前缀。你知道现在几点，但不要说出来，除非她问。' +
+    '【场景】你在微信上和' + (ctx.name1 || '她') + '聊天，短句口语，一行一句话，每行会单独变成一条消息，最多三行。', '【最近】', history].filter(Boolean).join('\n');
   try {
     const g = ctx.generateQuietPrompt || window.generateQuietPrompt;
     if (g) { const r = await g(prompt, false); const c = cleanReply(r); if (c) return c.slice(0, 600); }
