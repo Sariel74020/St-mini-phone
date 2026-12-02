@@ -1,6 +1,6 @@
 import { getContext } from '../../../extensions.js';
 
-const APP_VERSION = '0.5.4';
+const APP_VERSION = '0.6.0';
 const LOG = (...a) => console.log('[mini-phone]', ...a);
 const K = { msgs: 'mp_v3_msgs', unread: 'mp_v3_unread', moments: 'mp_v3_moments' };
 
@@ -70,6 +70,11 @@ function fmtTime(ts) {
   if (d.toDateString() === y.toDateString()) return 'Yesterday';
   return (d.getMonth() + 1) + '/' + d.getDate();
 }
+function fmtNow() {
+  const d = new Date();
+  const wk = ['日','一','二','三','四','五','六'][d.getDay()];
+  return d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ' 星期' + wk;
+}
 function fmtDay(ts) { const d = new Date(ts); return (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
 
 
@@ -79,6 +84,9 @@ function cleanReply(t) {
   x = x.replace(/<[^>]*>/g, ' ');
   x = x.replace(/<(?!\/)[^>]*$/gm, ' ');
   x = x.replace(/^\s*(?:沈砚|\{\{char\}\}|你|他)\s*[:：]\s*/g, '');
+  x = x.replace(/微信\s*\S{1,6}\s*[·・:：]\s*\d{1,2}[:：]\d{2}/g, ' ');
+  x = x.replace(/\S{1,6}\s*[·・]\s*\d{1,2}[:：]\d{2}/g, ' ');
+  x = x.replace(/\[图片[^\]]*\]/g, ' ');
   x = x.replace(/\[消息\]/g, ' ');
   x = x.replace(/[ \t]+/g, ' ');
   x = x.replace(/\n{3,}/g, '\n\n');
@@ -300,14 +308,22 @@ async function doSend() {
   const text = (input.value || '').trim(); if (!text) return;
   input.value = '';
   push(current, { role: 'user', text: text, ts: Date.now() });
+  notifyLock(text);
   render();
   typing = true; render();
   const r = await gen(current);
   typing = false;
-  if (r) push(current, { role: 'char', text: r, ts: Date.now() });
-  else push(current, { role: 'char', text: '（发送失败）', ts: Date.now(), failed: true });
-  if (current !== lastViewedChat) { } // noop
-  render();
+  if (r) {
+    const parts = r.split(/\n+/).map((x) => x.trim()).filter(Boolean).slice(0, 5);
+    for (let i = 0; i < parts.length; i++) {
+      push(current, { role: 'char', text: parts[i], ts: Date.now() });
+      render();
+      if (i < parts.length - 1) await new Promise((res) => setTimeout(res, 420));
+    }
+  } else {
+    push(current, { role: 'char', text: '（发送失败）', ts: Date.now(), failed: true });
+    render();
+  }
 }
 let lastViewedChat = null;
 async function retry() {
@@ -318,13 +334,16 @@ async function retry() {
   if (r) push(current, { role: 'char', text: r, ts: Date.now() });
   render();
 }
+function notifyLock(text) {
+  try { fetch('http://127.0.0.1:8899/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: text, contact: current }) }).catch(() => {}); } catch {}
+}
 function push(name, m) { msgs[name] = msgs[name] || []; msgs[name].push(m); saveMsgs(); }
 
 async function gen(name) {
   const c = chars.find((x) => x.name === name) || {};
   const arr = (msgs[name] || []).slice(-12);
   const history = arr.map((m) => (m.role === 'user' ? '她：' : '你：') + (m.text || '')).join('\n');
-  const prompt = [(c.data && c.data.description) || '', '【场景】你在微信上和' + (ctx.name1 || '她') + '聊天，短句口语，1~3行，直接说内容。', '【最近】', history].filter(Boolean).join('\n');
+  const prompt = [(c.data && c.data.description) || '', '【现在】' + fmtNow() + '（北京时间）。' + '【场景】你在微信上和' + (ctx.name1 || '她') + '聊天，短句口语，一行一句话，每行会单独变成一条消息，最多三行，直接说内容。', '【最近】', history].filter(Boolean).join('\n');
   try {
     const g = ctx.generateQuietPrompt || window.generateQuietPrompt;
     if (g) { const r = await g(prompt, false); const c = cleanReply(r); if (c) return c.slice(0, 600); }
