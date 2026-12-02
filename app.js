@@ -1,6 +1,6 @@
 import { getContext } from '../../../extensions.js';
 
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.3.1';
 const LOG = (...a) => console.log('[mini-phone]', ...a);
 const K = { cover: 'mp_v3_cover', wall: 'mp_v3_wall', status: 'mp_v3_status', stickers: 'mp_v3_stickers', msgs: 'mp_v3_msgs', unread: 'mp_v3_unread', moments: 'mp_v3_moments', notes: 'mp_v3_notes', todos: 'mp_v3_todos' };
 
@@ -721,8 +721,28 @@ async function retry() {
   if (r) push(current, { role: 'char', text: r, ts: Date.now() });
   render();
 }
+const LOCK_APPS = [
+  { re: /小红书/, pkg: 'com.xingin.xhs', name: '小红书' },
+  { re: /抖音/, pkg: 'com.ss.android.ugc.aweme', name: '抖音' },
+  { re: /b站|B站|哔哩/i, pkg: 'tv.danmaku.bili', name: 'B站' },
+  { re: /夸克/, pkg: 'com.quark.browser', name: '夸克' },
+  { re: /edge/i, pkg: 'com.microsoft.emmx', name: 'Edge' },
+  { re: /易次元/, pkg: 'com.netease.a13.avg', name: '易次元' },
+];
 function notifyLock(text) {
-  try { fetch('http://127.0.0.1:8899/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: text, contact: current }) }).catch(() => {}); } catch {}
+  try {
+    const app = LOCK_APPS.find((a) => a.re.test(text));
+    if (!app) return;
+    const wants = /锁/.test(text) || /\d+\s*分钟/.test(text) || /(玩|刷|看).*(一会|一下|会儿)/.test(text);
+    if (!wants) return;
+    const m = /(\d+)\s*分钟/.exec(text);
+    const mins = m ? Number(m[1]) : 5;
+    fetch('http://127.0.0.1:8899/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: text, pkg: app.pkg, mins: mins, name: app.name, contact: current }),
+    }).catch(() => {});
+  } catch (e) {}
 }
 function push(name, m) { if (!m.id) m.id = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); msgs[name] = msgs[name] || []; msgs[name].push(m); saveMsgs(); }
 
