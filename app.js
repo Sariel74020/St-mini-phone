@@ -1,6 +1,6 @@
 import { getContext } from '../../../extensions.js';
 
-const APP_VERSION = '1.3.1';
+const APP_VERSION = '1.3.2';
 const LOG = (...a) => console.log('[mini-phone]', ...a);
 const K = { cover: 'mp_v3_cover', wall: 'mp_v3_wall', status: 'mp_v3_status', stickers: 'mp_v3_stickers', msgs: 'mp_v3_msgs', unread: 'mp_v3_unread', moments: 'mp_v3_moments', notes: 'mp_v3_notes', todos: 'mp_v3_todos' };
 
@@ -465,7 +465,7 @@ function pickFile() {
 
 function coverHTML() {
   const style = cover ? 'background-image:url(' + JSON.stringify(cover) + ');background-size:cover;background-position:center' : 'background:linear-gradient(135deg,#5b6ea8,#2f3b5c)';
-  return '<div class="cover" id="mom-cover" style="' + style + '"><span class="cov-tip" id="cov-btn">' + (cover ? 'Change cover' : 'Tap to set cover') + '</span></div>';
+  return '<div class="cover" id="mom-cover" data-act="cover" style="' + style + '"><span class="cov-tip" id="cov-btn">' + (cover ? 'Change cover' : 'Tap to set cover') + '</span></div>';
 }
 function viewMoments(onlyMine, author) {
   const list = moments.slice().filter((x) => (onlyMine ? x.mine : (author ? x.author === author : true))).sort((a, b) => b.ts - a.ts);
@@ -594,22 +594,7 @@ function bind() {
   if (close) close.onclick = () => { host.style.display = 'none'; };
   const mp = app.querySelector('#mom-pick');
   if (mp) mp.onclick = pickMomentImage;
-  const cv = app.querySelector('#mom-cover');
-  if (cv) cv.onclick = async () => {
-    const inp = document.createElement('input');
-    inp.type = 'file'; inp.accept = 'image/*';
-    inp.style.display = 'none';
-    shadow.appendChild(inp);
-    inp.onchange = async () => {
-      const f = inp.files[0];
-      if (f) {
-        const u = await compress(f, 1200);
-        if (u) { cover = u; saveMisc(); render(); }
-      }
-      inp.remove();
-    };
-    inp.click();
-  };
+  // cover handled via delegation
   app.querySelectorAll('[data-posts]').forEach((el) => { el.onclick = () => { page = 'posts:' + el.dataset.posts; render(); }; });
   const asv = app.querySelector('#alb-save');
   if (asv) asv.onclick = saveAlbum;
@@ -642,7 +627,8 @@ function bind() {
       mic.addEventListener('mousedown', (e) => { e.preventDefault(); startRecord(); });
       mic.addEventListener('mouseup', (e) => { e.preventDefault(); stopRecord(); });
     }
-    app.querySelectorAll('[data-audio]').forEach((el) => { el.onclick = () => { const m = (msgs[current] || []).find((x) => x.id === el.dataset.audio); if (m && m.dataUrl) { try { new Audio(m.dataUrl).play(); } catch {} } }; });
+    app.querySelectorAll('.msg-img img, .post-imgs img, .thumb img, .gal img').forEach((el) => { el.style.cursor = 'zoom-in'; el.onclick = (e) => { e.stopPropagation(); previewImage(el.src); }; });
+  app.querySelectorAll('[data-audio]').forEach((el) => { el.onclick = () => { const m = (msgs[current] || []).find((x) => x.id === el.dataset.audio); if (m && m.dataUrl) { try { new Audio(m.dataUrl).play(); } catch {} } }; });
     const eb = app.querySelector('#btn-emoji');
     if (eb) eb.onclick = () => { const sp = app.querySelector('#spane'); const pn2 = app.querySelector('#panel'); if (pn2) pn2.style.display = 'none'; if (sp) sp.style.display = sp.style.display === 'none' ? 'grid' : 'none'; };
     app.querySelectorAll('[data-sticker]').forEach((el) => { el.onclick = () => { push(current, { role: 'user', kind: 'sticker', text: el.dataset.sticker, ts: Date.now() }); render(); }; });
@@ -733,7 +719,7 @@ function notifyLock(text) {
   try {
     const app = LOCK_APPS.find((a) => a.re.test(text));
     if (!app) return;
-    const wants = /锁/.test(text) || /\d+\s*分钟/.test(text) || /(玩|刷|看).*(一会|一下|会儿)/.test(text);
+    const wants = /锁/.test(text) || /\d+\s*分钟/.test(text) || /(玩|刷|看)/.test(text) || /(不聊|不跟你|不理你|走了|去睡)/.test(text);
     if (!wants) return;
     const m = /(\d+)\s*分钟/.exec(text);
     const mins = m ? Number(m[1]) : 5;
@@ -788,6 +774,31 @@ function compress(file, max) {
 function pickImage(camera) {
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; if (camera) inp.setAttribute('capture', 'environment');
   inp.onchange = async () => { const f = inp.files[0]; if (!f || !current) return; const u = await compress(f, 900); if (!u) return; push(current, { role: 'user', kind: 'image', dataUrl: u, text: '[图片]', ts: Date.now() }); render(); };
+  inp.click();
+}
+function previewImage(url) {
+  const old = app.querySelector('.lightbox'); if (old) old.remove();
+  const box = document.createElement('div');
+  box.className = 'lightbox';
+  box.style.cssText = 'position:absolute;inset:0;background:rgba(0,0,0,.9);display:flex;align-items:center;justify-content:center;z-index:9';
+  box.innerHTML = '<img src="' + url + '" style="max-width:96%;max-height:96%;border-radius:6px">';
+  box.onclick = () => box.remove();
+  app.appendChild(box);
+}
+function pickCover() {
+  const inp = document.createElement('input');
+  inp.type = 'file';
+  inp.accept = 'image/*';
+  inp.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+  document.body.appendChild(inp);
+  inp.onchange = async () => {
+    const f = inp.files[0];
+    if (f) {
+      const u = await compress(f, 1200);
+      if (u) { cover = u; saveMisc(); render(); }
+    }
+    setTimeout(() => inp.remove(), 1000);
+  };
   inp.click();
 }
 function pickMomentImage() {
@@ -896,6 +907,7 @@ async function openPhone() {
 function delegatedClick(e) {
   const t = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
   if (!t) return;
+  if (t.dataset.act === 'cover') { pickCover(); return; }
   page = t.dataset.act;
   render();
   if (page === 'moments') aiReact();
