@@ -1,6 +1,6 @@
 import { getContext } from '../../../extensions.js';
 
-const APP_VERSION = '0.9.0';
+const APP_VERSION = '0.9.1';
 const LOG = (...a) => console.log('[mini-phone]', ...a);
 const K = { msgs: 'mp_v3_msgs', unread: 'mp_v3_unread', moments: 'mp_v3_moments', notes: 'mp_v3_notes', todos: 'mp_v3_todos' };
 
@@ -394,6 +394,8 @@ function bind() {
     const input = app.querySelector('#chat-input');
     send.onclick = doSend;
     input.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); doSend(); } };
+    input.addEventListener('focus', () => refit(1000));
+    input.addEventListener('blur', () => setTimeout(fitViewport, 120));
     const pb = app.querySelector('#btn-panel');
     if (pb) pb.onclick = () => { const pn = app.querySelector('#panel'); if (pn) pn.style.display = pn.style.display === 'none' ? 'grid' : 'none'; fitViewport(); };
     app.querySelectorAll('[data-p]').forEach((el) => { el.onclick = () => handlePanel(el.dataset.p); });
@@ -551,18 +553,26 @@ async function proactive() {
 /* ---------- 键盘适配 ---------- */
 function fitViewport() {
   const vv = window.visualViewport;
-  if (!vv) return;
-  const h = Math.round(vv.height);
-  app.style.height = h + 'px';
-  app.style.top = Math.round(vv.offsetTop) + 'px';
+  const inner = window.innerHeight || 0;
+  const h = vv && vv.height ? Math.min(vv.height, inner || vv.height) : inner;
+  const top = vv ? Math.round(vv.offsetTop) : 0;
+  if (h) app.style.height = Math.round(h) + 'px';
+  app.style.top = top + 'px';
   app.style.bottom = 'auto';
   const sc = app.querySelector('#chat-scroll');
   if (sc) sc.scrollTop = sc.scrollHeight;
+  const ae = shadow.activeElement;
+  if (ae && ae.tagName === 'TEXTAREA') { try { ae.scrollIntoView({ block: 'nearest' }); } catch {} }
+}
+function refit(ms) {
+  const t0 = Date.now();
+  const iv = setInterval(() => { fitViewport(); if (Date.now() - t0 > (ms || 800)) clearInterval(iv); }, 100);
 }
 if (window.visualViewport) {
-  window.visualViewport.addEventListener('resize', fitViewport);
+  window.visualViewport.addEventListener('resize', () => { fitViewport(); refit(400); });
   window.visualViewport.addEventListener('scroll', fitViewport);
 }
+window.addEventListener('resize', () => { fitViewport(); refit(400); });
 
 
 /* ---------- 长按菜单 ---------- */
