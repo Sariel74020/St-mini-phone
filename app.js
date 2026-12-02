@@ -1,6 +1,6 @@
 import { getContext } from '../../../extensions.js';
 
-const APP_VERSION = '0.9.1';
+const APP_VERSION = '0.9.2';
 const LOG = (...a) => console.log('[mini-phone]', ...a);
 const K = { msgs: 'mp_v3_msgs', unread: 'mp_v3_unread', moments: 'mp_v3_moments', notes: 'mp_v3_notes', todos: 'mp_v3_todos' };
 
@@ -438,7 +438,8 @@ async function doSend() {
   notifyLock(text);
   render();
   typing = true; typingChat = chatName; render();
-  const r = await gen(chatName);
+  const prev = lastOf(chatName);
+  const r = await gen(chatName, prev && prev.role === 'char');
   typing = false; typingChat = null;
   if (r) {
     const parts = r.split(/\n+/).map((x) => x.trim()).filter(Boolean).slice(0, 5);
@@ -466,47 +467,33 @@ function notifyLock(text) {
 }
 function push(name, m) { if (!m.id) m.id = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); msgs[name] = msgs[name] || []; msgs[name].push(m); saveMsgs(); }
 
-async function gen(name) {
+async function gen(name, avoid) {
   const c = chars.find((x) => x.name === name) || {};
-  const arr = (msgs[name] || []).slice(-12);
+  const arr = (msgs[name] || []).slice(-8);
   const history = arr.map((m) => (m.role === 'user' ? '她：' : '你：') + (m.text || '')).join('\n');
-  const prompt = [(c.data && c.data.description) || '', '【现在】' + fmtNow() + '（北京时间）。' + '【能力】你能直接控制她的手机：她说「锁抖音/小红书/B站/夸克五分钟」这类话时，系统会自动执行。你只需要淡淡回一句「锁了，五分钟」或「行，五分钟」，不要说你做不到，不要让她自己锁，不要讲规矩分不分白天。' +
-    '【能力】你能直接控制她的手机：她说「锁抖音/小红书/B站/夸克五分钟」这类话时，系统会自动执行。你只回一句「锁了，五分钟」这类短话，不要说你做不到，不要让她自己锁，不要分白天晚上。' +
-    '【格式】只输出你说出口的话。禁止动作描写、心理描写、场景描写（比如「我盯着屏幕」这类一律不写）。禁止写时间、昵称、「微信」这类前缀。你知道现在几点，但不要说出来，除非她问。' +
-    '【场景】你在微信上和' + (ctx.name1 || '她') + '聊天，短句口语，一行一句话，每行会单独变成一条消息，最多三行。', '【最近】', history].filter(Boolean).join('\n');
+  const lines = [
+    (c.data && c.data.description) || '',
+    '【现在】' + fmtNow() + '（北京时间）。',
+    '【规则】你是个正常人，先回应她这句话本身。只有当她说「锁抖音/小红书/B站/夸克 X分钟」这类明确的锁手机请求时，才回一句「锁了，X分钟」。其它话题一律不要提锁手机，不要无缘无故说「锁了」。',
+    '【格式】只输出你说出口的话。禁止动作描写、心理描写、场景描写。禁止时间、昵称、「微信」这类前缀。不要重复你之前说过的话。',
+    '【场景】你在微信上和' + (ctx.name1 || '她') + '聊天，短句口语，一行一句话，最多三行。',
+    avoid ? '【注意】不要和上一句一样。' : '',
+    '【最近】',
+    history,
+  ].filter(Boolean);
+  const prompt = lines.join('\n');
   try {
     const g = ctx.generateQuietPrompt || window.generateQuietPrompt;
-    if (g) { const r = await g(prompt, false); const c = cleanReply(r); if (c) return c.slice(0, 600); }
+    if (g) {
+      let r = cleanReply(await g(prompt, false));
+      const last = lastOf(name);
+      if (r && avoid && last && String(last.text).trim() === r.trim()) {
+        r = cleanReply(await g(prompt + '\n【注意】换一句话，不要重复。', false));
+      }
+      if (r) return r.slice(0, 600);
+    }
   } catch (e) { LOG('gen fail', e); }
   return null;
-}
-
-
-function handlePanel(act) {
-  const pn = app.querySelector('#panel'); if (pn) pn.style.display = 'none';
-  if (act === 'gallery') return pickImage();
-  if (act === 'camera') return pickImage(true);
-  if (act === 'file') return pickFile();
-  if (act === 'location') { const v = window.prompt('Location name', 'Here'); if (v) { push(current, { role: 'user', kind: 'location', text: v, ts: Date.now() }); render(); } return; }
-  if (act === 'red') { const v = window.prompt('Amount', '6.66'); if (v) { push(current, { role: 'user', kind: 'redpacket', amount: v, text: '[Red Packet]', ts: Date.now() }); render(); } return; }
-  if (act === 'transfer') { const v = window.prompt('Amount', '52.0'); if (v) { push(current, { role: 'user', kind: 'transfer', amount: v, text: '[Transfer]', ts: Date.now() }); render(); } return; }
-  if (act === 'gift') { push(current, { role: 'user', kind: 'gift', text: 'A little gift', ts: Date.now() }); render(); return; }
-  if (act === 'music') { const v = window.prompt('Song name'); if (v) { push(current, { role: 'user', kind: 'music', text: v, ts: Date.now() }); render(); } return; }
-  if (act === 'voice') { push(current, { role: 'user', kind: 'music', text: 'Voice message', ts: Date.now() }); render(); return; }
-  if (act === 'fav') { alert('Favorites is empty'); return; }
-  alert('Coming soon');
-}
-
-function pickFile() {
-  const inp = document.createElement('input'); inp.type = 'file';
-  inp.onchange = () => {
-    const f = inp.files[0]; if (!f) return;
-    if (f.size > 3 * 1024 * 1024) { alert('File too large (max 3MB)'); return; }
-    const rd = new FileReader();
-    rd.onload = () => { push(current, { role: 'user', kind: 'file', name: f.name, size: sizeText(f.size), text: f.name, ts: Date.now() }); render(); };
-    rd.readAsDataURL(f);
-  };
-  inp.click();
 }
 
 function compress(file, max) {
