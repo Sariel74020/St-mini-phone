@@ -1,8 +1,8 @@
 import { getContext } from '../../../extensions.js';
 
-const APP_VERSION = '0.9.5';
+const APP_VERSION = '1.0.0';
 const LOG = (...a) => console.log('[mini-phone]', ...a);
-const K = { msgs: 'mp_v3_msgs', unread: 'mp_v3_unread', moments: 'mp_v3_moments', notes: 'mp_v3_notes', todos: 'mp_v3_todos' };
+const K = { stickers: 'mp_v3_stickers', msgs: 'mp_v3_msgs', unread: 'mp_v3_unread', moments: 'mp_v3_moments', notes: 'mp_v3_notes', todos: 'mp_v3_todos' };
 
 function lsGet(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } }
 
@@ -47,6 +47,7 @@ function flush() {
   if (dirty.has('moments')) idbSet(K.moments, moments);
   if (dirty.has('notes')) idbSet(K.notes, notes);
   if (dirty.has('todos')) idbSet(K.todos, todos);
+  if (dirty.has('stickers')) idbSet(K.stickers, stickers);
   dirty.clear();
 }
 
@@ -55,11 +56,13 @@ let unread = {};
 let moments = [];
 let notes = [];
 let todos = [];
+let stickers = [];
 const saveMsgs = () => scheduleSave('msgs');
 const saveUnread = () => scheduleSave('unread');
 const saveMoments = () => scheduleSave('moments');
 const saveNotes = () => scheduleSave('notes');
 const saveTodos = () => scheduleSave('todos');
+const saveStickers = () => scheduleSave('stickers');
 
 async function loadStore() {
   idb = await openDb();
@@ -73,6 +76,7 @@ async function loadStore() {
   moments = (await idbGet(K.moments)) ?? lsGet(K.moments, []) ?? [];
   notes = (await idbGet(K.notes)) ?? lsGet(K.notes, []) ?? [];
   todos = (await idbGet(K.todos)) ?? lsGet(K.todos, []) ?? [];
+  stickers = (await idbGet(K.stickers)) ?? lsGet(K.stickers, []) ?? [];
   // 首次迁移：把 localStorage 的旧数据写进 IDB
   if (idb) { idbSet(K.msgs, msgs); idbSet(K.moments, moments); idbSet(K.notes, notes); idbSet(K.todos, todos); }
 }
@@ -83,7 +87,7 @@ host.id = 'mp-host';
 host.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;width:100%;height:100%;z-index:2147483000;display:none;background:#EDEDED;';
 document.body.appendChild(host);
 const shadow = host.attachShadow({ mode: 'open' });
-shadow.innerHTML = '<style>' + ".app{position:fixed;top:0;left:0;right:0;bottom:0;width:100vw;height:100vh;display:flex;flex-direction:column;background:#EDEDED;color:#000;font-family:-apple-system,\"PingFang SC\",\"Noto Sans SC\",sans-serif;font-size:17px;overflow:hidden}.status{height:24px;flex:0 0 auto}.hd{height:44px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;position:relative;font-size:17px;font-weight:600}.hd .left,.hd .right{position:absolute;top:0;height:44px;display:flex;align-items:center;gap:18px}.hd .left{left:14px}.hd .right{right:14px}.hd svg{width:24px;height:24px;display:block}.body{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#EDEDED}.tabbar{height:56px;flex:0 0 auto;display:flex;background:#F7F7F7;border-top:0.5px solid rgba(0,0,0,.12)}.tabbar .t{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10px;color:#7a7a7a;position:relative}.tabbar .t.on{color:#07C160}.tabbar svg{width:26px;height:26px}.badge{position:absolute;top:4px;left:50%;margin-left:4px;min-width:16px;height:16px;border-radius:8px;background:#FA5151;color:#fff;font-size:10px;display:flex;align-items:center;justify-content:center;padding:0 4px}.row{display:flex;align-items:center;padding:10px 14px;background:#fff;border-bottom:.5px solid rgba(0,0,0,.08);gap:12px}.row:active{background:#e5e5e5}.av{width:48px;height:48px;border-radius:6px;object-fit:cover;background:#ddd;flex:0 0 auto}.av.sm{width:40px;height:40px}.av.lg{width:64px;height:64px;border-radius:8px}.rmain{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}.rtop{display:flex;justify-content:space-between;align-items:baseline}.rname{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rtime{font-size:12px;color:#b2b2b2;flex:0 0 auto;margin-left:8px}.rmsg{font-size:14px;color:#999;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.unread{min-width:18px;height:18px;border-radius:9px;background:#FA5151;color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center;padding:0 5px;flex:0 0 auto}.sechead{padding:8px 14px;font-size:13px;color:#888;background:#EDEDED}.list{background:#fff}.me-head{display:flex;gap:14px;padding:22px 16px 16px;background:#fff}.me-name{font-size:20px;font-weight:600}.me-id{font-size:14px;color:#8a8a8a;margin-top:6px}.chat{flex:1 1 auto;overflow-y:auto;padding:10px 10px 14px;background:#EDEDED}.day{text-align:center;font-size:12px;color:#b2b2b2;margin:10px 0}.more{text-align:center;font-size:13px;color:#576B95;padding:8px 0}.msg{display:flex;gap:8px;margin-bottom:14px;align-items:flex-start}.msg.me{flex-direction:row-reverse}.msg .av{width:40px;height:40px;border-radius:4px}.bub{max-width:68%;padding:9px 12px;border-radius:4px;background:#fff;font-size:16px;line-height:1.45;word-break:break-word}.msg.me .bub{background:#95EC69}.bub img{max-width:200px;display:block;border-radius:4px}.msg-img img{max-width:190px;display:block;border-radius:6px}.bub.failed{background:#ffecec;color:#c33}.typing{color:#999;font-size:14px}.inputbar{flex:0 0 auto;display:flex;gap:8px;padding:8px 10px;background:#F7F7F7;border-top:.5px solid rgba(0,0,0,.12);align-items:flex-end}.input{flex:1;min-height:36px;max-height:100px;padding:8px 10px;border-radius:4px;border:none;outline:none;font-size:16px;background:#fff;resize:none}.send{background:#07C160;color:#fff;border:none;border-radius:4px;padding:9px 14px;font-size:15px}.plus{width:34px;height:34px;border-radius:50%;background:#fff;border:none;font-size:20px;line-height:1}.empty{padding:80px 20px;text-align:center;color:#b2b2b2;font-size:14px}.sheet{position:absolute;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;z-index:5}.sheet .box{width:100%;background:#f7f7f7;border-radius:12px 12px 0 0;overflow:hidden}.sheet .it{padding:16px;text-align:center;background:#fff;border-bottom:.5px solid #eee;font-size:17px}.sheet .cancel{padding:16px;text-align:center;background:#fff;color:#888}.searchbar{padding:8px 12px;background:#EDEDED}.searchbar input{width:100%;padding:8px 10px;border-radius:6px;border:none;background:#fff;font-size:15px}.gal{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:3px}.gal img{width:100%;aspect-ratio:1/1;object-fit:cover}.composer{padding:10px 12px;background:#fff;display:flex;flex-direction:column;gap:8px;border-bottom:8px solid #EDEDED}.composer .send{align-self:flex-end}.pf-head{display:flex;gap:16px;padding:24px 16px;background:#fff;align-items:center;border-bottom:8px solid #EDEDED}.pf-name{font-size:22px;font-weight:600}.pf-line{font-size:14px;color:#8a8a8a;margin-top:5px}.pf-desc{padding:12px 16px;background:#fff;font-size:15px;line-height:1.6;white-space:pre-wrap;color:#333}.pf-thumbs{display:flex;gap:4px;margin-left:auto}.pf-thumbs img,.pf-thumbs .ph{width:40px;height:40px;border-radius:4px;object-fit:cover;background:#f0f0f0}.post{background:#fff;padding:14px 14px 10px;border-bottom:1px solid #f0f0f0}.post-head{display:flex;gap:10px;align-items:center}.post-text{margin:8px 0 6px;font-size:16px;line-height:1.5;white-space:pre-wrap}.post-imgs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:6px 0}.post-imgs img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:4px}.post-actions{display:flex;gap:22px;color:#576B95;font-size:14px;padding-top:4px}.like.on{color:#FA5151}.cmts{margin-top:8px;background:#f7f7f7;border-radius:4px;padding:8px;font-size:14px;line-height:1.7}.cmt b{color:#576B95;font-weight:600}.panel{background:#F7F7F7;border-top:.5px solid rgba(0,0,0,.1);padding:14px 8px 6px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px 4px}.pitem{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;color:#7a7a7a}.pitem .ico{width:56px;height:56px;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:24px}.filecard{display:flex;gap:10px;align-items:center;min-width:180px}.filecard .fico{width:40px;height:48px;border-radius:4px;background:#FA5151;color:#fff;font-size:10px;display:flex;align-items:center;justify-content:center;font-weight:700}.filecard .fname{font-size:14px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.filecard .fsize{font-size:11px;color:#999}.card{border-radius:6px;padding:10px 12px;min-width:150px}.card .amt{font-size:18px;font-weight:600}.card .sub{font-size:12px;opacity:.8;margin-top:4px}.emoji{font-size:30px;padding:6px 10px}" + '</style><div class="app" id="app"></div>';
+shadow.innerHTML = '<style>' + ".app{position:fixed;top:0;left:0;right:0;bottom:0;width:100vw;height:100vh;display:flex;flex-direction:column;background:#EDEDED;color:#000;font-family:-apple-system,\"PingFang SC\",\"Noto Sans SC\",sans-serif;font-size:17px;overflow:hidden}.status{height:24px;flex:0 0 auto}.hd{height:44px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;position:relative;font-size:17px;font-weight:600}.hd .left,.hd .right{position:absolute;top:0;height:44px;display:flex;align-items:center;gap:18px}.hd .left{left:14px}.hd .right{right:14px}.hd svg{width:24px;height:24px;display:block}.body{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#EDEDED}.tabbar{height:56px;flex:0 0 auto;display:flex;background:#F7F7F7;border-top:0.5px solid rgba(0,0,0,.12)}.tabbar .t{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10px;color:#7a7a7a;position:relative}.tabbar .t.on{color:#07C160}.tabbar svg{width:26px;height:26px}.badge{position:absolute;top:4px;left:50%;margin-left:4px;min-width:16px;height:16px;border-radius:8px;background:#FA5151;color:#fff;font-size:10px;display:flex;align-items:center;justify-content:center;padding:0 4px}.row{display:flex;align-items:center;padding:10px 14px;background:#fff;border-bottom:.5px solid rgba(0,0,0,.08);gap:12px}.row:active{background:#e5e5e5}.av{width:48px;height:48px;border-radius:6px;object-fit:cover;background:#ddd;flex:0 0 auto}.av.sm{width:40px;height:40px}.av.lg{width:64px;height:64px;border-radius:8px}.rmain{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}.rtop{display:flex;justify-content:space-between;align-items:baseline}.rname{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rtime{font-size:12px;color:#b2b2b2;flex:0 0 auto;margin-left:8px}.rmsg{font-size:14px;color:#999;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.unread{min-width:18px;height:18px;border-radius:9px;background:#FA5151;color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center;padding:0 5px;flex:0 0 auto}.sechead{padding:8px 14px;font-size:13px;color:#888;background:#EDEDED}.list{background:#fff}.me-head{display:flex;gap:14px;padding:22px 16px 16px;background:#fff}.me-name{font-size:20px;font-weight:600}.me-id{font-size:14px;color:#8a8a8a;margin-top:6px}.chat{flex:1 1 auto;overflow-y:auto;padding:10px 10px 14px;background:#EDEDED}.day{text-align:center;font-size:12px;color:#b2b2b2;margin:10px 0}.more{text-align:center;font-size:13px;color:#576B95;padding:8px 0}.msg{display:flex;gap:8px;margin-bottom:14px;align-items:flex-start}.msg.me{flex-direction:row-reverse}.msg .av{width:40px;height:40px;border-radius:4px}.bub{max-width:68%;padding:9px 12px;border-radius:4px;background:#fff;font-size:16px;line-height:1.45;word-break:break-word}.msg.me .bub{background:#95EC69}.bub img{max-width:200px;display:block;border-radius:4px}.msg-img img{max-width:190px;display:block;border-radius:6px}.bub.failed{background:#ffecec;color:#c33}.typing{color:#999;font-size:14px}.inputbar{flex:0 0 auto;display:flex;gap:8px;padding:8px 10px;background:#F7F7F7;border-top:.5px solid rgba(0,0,0,.12);align-items:flex-end}.input{flex:1;min-height:36px;max-height:100px;padding:8px 10px;border-radius:4px;border:none;outline:none;font-size:16px;background:#fff;resize:none}.send{background:#07C160;color:#fff;border:none;border-radius:4px;padding:9px 14px;font-size:15px}.plus{width:34px;height:34px;border-radius:50%;background:#fff;border:none;font-size:20px;line-height:1}.empty{padding:80px 20px;text-align:center;color:#b2b2b2;font-size:14px}.sheet{position:absolute;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;z-index:5}.sheet .box{width:100%;background:#f7f7f7;border-radius:12px 12px 0 0;overflow:hidden}.sheet .it{padding:16px;text-align:center;background:#fff;border-bottom:.5px solid #eee;font-size:17px}.sheet .cancel{padding:16px;text-align:center;background:#fff;color:#888}.searchbar{padding:8px 12px;background:#EDEDED}.searchbar input{width:100%;padding:8px 10px;border-radius:6px;border:none;background:#fff;font-size:15px}.gal{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:3px}.gal img{width:100%;aspect-ratio:1/1;object-fit:cover}.composer{padding:10px 12px;background:#fff;display:flex;flex-direction:column;gap:8px;border-bottom:8px solid #EDEDED}.composer .send{align-self:flex-end}.pf-head{display:flex;gap:16px;padding:24px 16px;background:#fff;align-items:center;border-bottom:8px solid #EDEDED}.pf-name{font-size:22px;font-weight:600}.pf-line{font-size:14px;color:#8a8a8a;margin-top:5px}.pf-desc{padding:12px 16px;background:#fff;font-size:15px;line-height:1.6;white-space:pre-wrap;color:#333}.pf-thumbs{display:flex;gap:4px;margin-left:auto}.pf-thumbs img,.pf-thumbs .ph{width:40px;height:40px;border-radius:4px;object-fit:cover;background:#f0f0f0}.post{background:#fff;padding:14px 14px 10px;border-bottom:1px solid #f0f0f0}.post-head{display:flex;gap:10px;align-items:center}.post-text{margin:8px 0 6px;font-size:16px;line-height:1.5;white-space:pre-wrap}.post-imgs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:6px 0}.post-imgs img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:4px}.post-actions{display:flex;gap:22px;color:#576B95;font-size:14px;padding-top:4px}.like.on{color:#FA5151}.cmts{margin-top:8px;background:#f7f7f7;border-radius:4px;padding:8px;font-size:14px;line-height:1.7}.cmt b{color:#576B95;font-weight:600}.panel{background:#F7F7F7;border-top:.5px solid rgba(0,0,0,.1);padding:14px 8px 6px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px 4px}.pitem{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;color:#7a7a7a}.pitem .ico{width:56px;height:56px;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:24px}.filecard{display:flex;gap:10px;align-items:center;min-width:180px}.filecard .fico{width:40px;height:48px;border-radius:4px;background:#FA5151;color:#fff;font-size:10px;display:flex;align-items:center;justify-content:center;font-weight:700}.filecard .fname{font-size:14px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.filecard .fsize{font-size:11px;color:#999}.card{border-radius:6px;padding:10px 12px;min-width:150px}.card .amt{font-size:18px;font-weight:600}.card .sub{font-size:12px;opacity:.8;margin-top:4px}.emoji{font-size:30px;padding:6px 10px}.stk{font-size:44px;line-height:1}.spane{background:#F7F7F7;border-top:.5px solid rgba(0,0,0,.1);padding:10px;display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.spane .st{background:#fff;border-radius:8px;height:56px;display:flex;align-items:center;justify-content:center;font-size:26px}.spane .st img{width:44px;height:44px;object-fit:contain}" + '</style><div class="app" id="app"></div>';
 
 const app = shadow.getElementById('app');
 let ctx = getContext();
@@ -120,6 +124,18 @@ const G = {
   game: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8E8E93" stroke-width="1.6"><rect x="3" y="7" width="18" height="11" rx="4"/><path d="M8 11v3M6.5 12.5h3"/><circle cx="16" cy="12" r="1"/><circle cx="18" cy="14" r="1"/></svg>',
   mini: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8E8E93" stroke-width="1.6"><circle cx="12" cy="12" r="8"/><path d="M9 14c1.5-3 3-3 4.5 0"/></svg>',
 };
+
+
+const DOG_STICKERS = [
+  { id: 'd1', svg: '🐶', label: 'dog' },
+  { id: 'd2', svg: '🐶❤️', label: 'love' },
+  { id: 'd3', svg: '🐶😭', label: 'cry' },
+  { id: 'd4', svg: '🐶🥺', label: 'please' },
+  { id: 'd5', svg: '🐶😴', label: 'sleep' },
+  { id: 'd6', svg: '🐶😡', label: 'angry' },
+  { id: 'd7', svg: '🐶🍚', label: 'hungry' },
+  { id: 'd8', svg: '🐶🎵', label: 'music' },
+];
 
 /* ---------- 工具 ---------- */
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
@@ -252,6 +268,8 @@ function viewChat(name) {
     else if (kind === 'transfer') inner = '<div class="card" style="background:#F5A623;color:#fff"><div class="amt">¥ ' + esc(m.amount) + '</div><div class="sub">Transfer</div></div>';
     else if (kind === 'gift') inner = '<div class="card" style="background:#fff"><div class="amt">🎁 ' + esc(m.text || 'Gift') + '</div></div>';
     else if (kind === 'music') inner = '<div class="card" style="background:#fff"><div class="amt">🎵 ' + esc(m.text) + '</div><div class="sub">Music</div></div>';
+    else if (kind === 'sticker') inner = m.dataUrl ? '<img src="' + m.dataUrl + '" style="width:110px;height:110px;object-fit:contain">' : '<div class="stk">' + esc(m.text || '🐶') + '</div>';
+    else if (kind === 'voice') inner = '<div class="card voice" data-voice="' + esc(m.id || '') + '" style="background:#fff;display:flex;align-items:center;gap:8px"><span style="font-size:17px">▷</span><span style="font-size:13px;color:#576B95">' + esc(m.dur || '语音') + '</span></div>';
     else inner = esc(m.text);
     const visual = kind === 'image' && m.dataUrl;
     html += '<div class="msg ' + (me ? 'me' : '') + '"><img class="av" src="' + (me ? myAvatar() : esc(avatarOf(c))) + '">' +
@@ -262,7 +280,34 @@ function viewChat(name) {
   return '<div class="status"></div><div class="hd"><div class="left" id="h-back">' + ICON.back + '</div><span>' + esc(name) + '</span></div>' +
     '<div class="body" style="display:flex;flex-direction:column;overflow:hidden"><div class="chat" id="chat-scroll">' + more + html + '</div></div>' +
     '<div class="inputbar"><button class="plus" id="btn-panel">＋</button><textarea class="input" id="chat-input" rows="1"></textarea><button class="plus" id="btn-emoji">🙂</button><button class="send" id="chat-send">Send</button></div>' +
-    '<div class="panel" id="panel" style="display:none">' + panelHTML() + '</div>';
+    '<div class="panel" id="panel" style="display:none">' + panelHTML() + '</div>' +
+    '<div class="spane" id="spane" style="display:none">' + stickerPanelHTML() + '</div>';
+}
+
+
+function stickerPanelHTML() {
+  const built = DOG_STICKERS.map((d) => '<div class="st" data-sticker="' + esc(d.svg) + '">' + d.svg + '</div>').join('');
+  const custom = stickers.map((st, i) => '<div class="st" data-custom="' + i + '"><img src="' + st + '"></div>').join('');
+  return built + custom + '<div class="st" id="stk-add" style="font-size:22px;color:#999">＋</div>';
+}
+function addCustomSticker() {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+  inp.onchange = async () => {
+    const f = inp.files[0]; if (!f) return;
+    const u = await compress(f, 240);
+    if (!u) return;
+    stickers.push(u); saveStickers(); render();
+  };
+  inp.click();
+}
+function speak(text) {
+  try {
+    const u = new SpeechSynthesisUtterance(String(text || ''));
+    u.lang = 'zh-CN';
+    u.rate = 1;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(u);
+  } catch (e) { LOG('tts fail', e); }
 }
 
 function panelHTML() {
@@ -499,7 +544,12 @@ function bind() {
     if (pb) pb.onclick = () => { const pn = app.querySelector('#panel'); if (pn) pn.style.display = pn.style.display === 'none' ? 'grid' : 'none'; fitViewport(); };
     app.querySelectorAll('[data-p]').forEach((el) => { el.onclick = () => handlePanel(el.dataset.p); });
     const eb = app.querySelector('#btn-emoji');
-    if (eb) eb.onclick = () => { const i2 = app.querySelector('#chat-input'); if (i2) { i2.value += '🙂'; i2.focus(); } };
+    if (eb) eb.onclick = () => { const sp = app.querySelector('#spane'); const pn2 = app.querySelector('#panel'); if (pn2) pn2.style.display = 'none'; if (sp) sp.style.display = sp.style.display === 'none' ? 'grid' : 'none'; };
+    app.querySelectorAll('[data-sticker]').forEach((el) => { el.onclick = () => { push(current, { role: 'user', kind: 'sticker', text: el.dataset.sticker, ts: Date.now() }); render(); }; });
+    app.querySelectorAll('[data-custom]').forEach((el) => { el.onclick = () => { const u = stickers[Number(el.dataset.custom)]; if (u) { push(current, { role: 'user', kind: 'sticker', dataUrl: u, text: '[sticker]', ts: Date.now() }); render(); } }; });
+    const sa = app.querySelector('#stk-add');
+    if (sa) sa.onclick = addCustomSticker;
+    app.querySelectorAll('[data-voice]').forEach((el) => { el.onclick = () => { const m = (msgs[current] || []).find((x) => x.id === el.dataset.voice); if (m) speak(m.text); }; });
     const sc = app.querySelector('#chat-scroll'); if (sc) sc.scrollTop = sc.scrollHeight;
     const more = app.querySelector('#chat-more');
     if (more) more.onclick = () => { chatLimit[current] = (chatLimit[current] || 40) + 40; render(); };
@@ -577,6 +627,7 @@ async function gen(name, avoid) {
     '【规则】你是个正常人，先回应她这句话本身。只有当她说「锁抖音/小红书/B站/夸克 X分钟」这类明确的锁手机请求时，才回一句「锁了，X分钟」。其它话题一律不要提锁手机，不要无缘无故说「锁了」。',
     '【格式】只输出你说出口的话。禁止动作描写、心理描写、场景描写。禁止时间、昵称、「微信」这类前缀。不要重复你之前说过的话。',
     '【场景】你在微信上和' + (ctx.name1 || '她') + '聊天，短句口语，一行一句话，最多三行。',
+    '【可选】偶尔（不要每条都加）可以单独一行发个表情包，写 [表情]🐶；也可以单独一行发语音，写 [语音] 加想说的话。',
     avoid ? '【注意】不要和上一句一样。' : '',
     '【最近】',
     history,
