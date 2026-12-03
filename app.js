@@ -1,6 +1,6 @@
 import { getContext } from '../../../extensions.js';
 
-const APP_VERSION = '1.9.3';
+const APP_VERSION = '1.9.4';
 const LOG = (...a) => console.log('[mini-phone]', ...a);
 const K = { cover: 'mp_v3_cover', wall: 'mp_v3_wall', status: 'mp_v3_status', stickers: 'mp_v3_stickers', msgs: 'mp_v3_msgs', unread: 'mp_v3_unread', moments: 'mp_v3_moments', notes: 'mp_v3_notes', todos: 'mp_v3_todos' };
 
@@ -99,7 +99,7 @@ function showErr(msg) {
     setTimeout(() => b.remove(), 9000);
   } catch (_) {}
 }
-window.addEventListener('error', (e) => showErr(e.message || 'unknown'));
+window.addEventListener('error', (e) => { lastError = 'window: ' + (e.message || 'unknown'); showErr(e.message || 'unknown'); });
 window.addEventListener('unhandledrejection', (e) => showErr(String((e.reason && e.reason.message) || e.reason)));
 
 /* ---------- 宿主 ---------- */
@@ -120,6 +120,9 @@ let typing = false;
 let typingChat = null;
 const chatLimit = {};
 let query = '';
+let lastError = '';
+let bindOk = false;
+let bindCount = 0;
 
 /* ---------- 图标 ---------- */
 const ICON = {
@@ -471,8 +474,24 @@ function viewTodos() {
   const list = todos.map((t) => '<div class="row" data-todo="' + t.id + '"><span style="width:22px;text-align:center;font-size:18px;color:' + (t.done ? '#07C160' : '#c7c7c7') + '">' + (t.done ? '✓' : '○') + '</span><div class="rmain"><span class="rname" style="' + (t.done ? 'color:#b2b2b2;text-decoration:line-through' : '') + '">' + esc(t.text) + '</span></div></div>').join('');
   return '<div class="status"></div><div class="hd"><div class="left" id="h-back">' + ICON.back + '</div><span>To-do</span><div class="right"><span id="todo-add">' + ICON.plus + '</span></div></div><div class="body"><div class="list">' + (list || '<div class="empty">No tasks yet</div>') + '</div></div>';
 }
+function viewDiag() {
+  const F = ['startRecog', 'pickImageFile', 'pickCover', 'saveAlbum', 'viewProfEdit', 'viewMoments', 'reactToMedia', 'parseMins'];
+  const rows = F.map((n) => {
+    const ok = typeof window.__mp === 'object' && window.__mp && typeof window.__mp[n] === 'function';
+    return '<div class="row"><div class="rmain"><span class="rname">' + n + '</span></div><span style="color:' + (ok ? '#07C160' : '#FA5151') + '">' + (ok ? 'OK' : 'MISSING') + '</span></div>';
+  }).join('');
+  return '<div class="status"></div><div class="hd"><div class="left" id="h-back">' + ICON.back + '</div><span>Self-check</span></div>' +
+    '<div class="body"><div class="list">' +
+    '<div class="row"><div class="rmain"><span class="rname">Version</span></div><span>' + esc(APP_VERSION) + '</span></div>' +
+    '<div class="row"><div class="rmain"><span class="rname">bind completed</span></div><span style="color:' + (bindOk ? '#07C160' : '#FA5151') + '">' + (bindOk ? 'YES' : 'NO') + '</span></div>' +
+    '<div class="row"><div class="rmain"><span class="rname">bind markers</span></div><span>' + bindCount + '</span></div>' +
+    '<div class="row"><div class="rmain"><span class="rname">last error</span></div><span style="font-size:12px;color:#FA5151;max-width:55%;word-break:break-all">' + esc(lastError || 'none') + '</span></div>' +
+    '<div class="row"><div class="rmain"><span class="rname">wall set</span></div><span>' + (wall ? 'YES' : 'NO') + '</span></div>' +
+    '<div class="row"><div class="rmain"><span class="rname">cover set</span></div><span>' + (cover ? 'YES' : 'NO') + '</span></div>' +
+    rows + '</div></div>';
+}
 function viewSettings() {
-  const rows = [['Chat background', 'wall'], ['Export data', 'export'], ['Import data', 'import'], ['Clear all data', 'clear']].map(([n, a]) => '<div class="row" data-set="' + a + '"><div class="rmain"><span class="rname">' + n + '</span></div><span style="opacity:.5">' + ICON.arrow + '</span></div>').join('');
+  const rows = [['Chat background', 'wall'], ['Self-check', 'diag'], ['Export data', 'export'], ['Import data', 'import'], ['Clear all data', 'clear']].map(([n, a]) => '<div class="row" data-set="' + a + '"><div class="rmain"><span class="rname">' + n + '</span></div><span style="opacity:.5">' + ICON.arrow + '</span></div>').join('');
   return '<div class="status"></div><div class="hd"><div class="left" id="h-back">' + ICON.back + '</div><span>Settings</span></div><div class="body"><div class="list">' + rows + '</div><div style="padding:20px 16px;color:#999;font-size:13px;line-height:1.7">Mini Phone ' + APP_VERSION + '\nData stays on this device.</div></div>';
 }
 function exportData() {
@@ -644,6 +663,7 @@ function render() {
   else if (page === 'notes') html = viewNotes();
   else if (page === 'todos') html = viewTodos();
   else if (page === 'settings') html = viewSettings();
+  else if (page === 'diag') html = viewDiag();
   else if (page && page.startsWith('profile:')) html = viewProfile(page.slice(8));
   else if (page && page.startsWith('profedit:')) html = viewProfEdit(page.slice(9));
   else if (current) html = viewChat(current);
@@ -657,6 +677,7 @@ function render() {
 
 function bind() {
   try {
+    bindCount = 0;
   app.querySelectorAll('[data-tab]').forEach((el) => { el.onclick = () => { current = null; page = null; tab = el.dataset.tab; render(); }; });
   app.querySelectorAll('[data-open]').forEach((el) => { el.onclick = () => { const n = el.dataset.open; current = n; page = null; unread[n] = 0; delete unread[n]; saveUnread(); render(); }; });
   app.querySelectorAll('[data-profile]').forEach((el) => { el.onclick = () => { page = 'profile:' + el.dataset.profile; current = null; render(); }; });
@@ -671,6 +692,7 @@ function bind() {
   app.querySelectorAll('[data-todo]').forEach((el) => { el.onclick = () => { const t = todos.find((x) => x.id === el.dataset.todo); if (!t) return; t.done = !t.done; saveTodos(); render(); }; });
   app.querySelectorAll('[data-set]').forEach((el) => { el.onclick = () => {
     if (el.dataset.set === 'wall') { pickImageFile((u) => { wall = u; saveMisc(); try { app.querySelector('.app-bg') && app.querySelector('.app-bg').remove(); } catch (_) {} alert('Background set. Open a chat to see it.'); render(); }); return; }
+    if (el.dataset.set === 'diag') { page = 'diag'; render(); return; }
     if (el.dataset.set === 'import') { importData(); return; } if (el.dataset.set === 'export') exportData(); else if (confirm('Clear chats, moments, notes and tasks? This cannot be undone.')) { msgs = {}; unread = {}; moments = []; notes = []; todos = []; saveMsgs(); saveUnread(); saveMoments(); saveNotes(); saveTodos(); render(); } }; });
   app.querySelectorAll('[data-like]').forEach((el) => { el.onclick = () => toggleLike(el.dataset.like); });
   app.querySelectorAll('[data-cmt]').forEach((el) => { el.onclick = () => addComment(el.dataset.cmt); });
@@ -695,6 +717,7 @@ function bind() {
   const pedit = app.querySelector('#pf-edit');
   if (pedit) pedit.onclick = () => { const n = page.slice(8); page = 'profedit:' + n; render(); };
   const peSave = app.querySelector('#pe-save');
+  if (peSave) bindCount += 1;
   if (peSave) peSave.onclick = () => { try { const n = page.slice(9); const o = lsGet('mp_v3_profile_' + n, null) || {}; o.region = app.querySelector('#pe-region').value; o.signature = app.querySelector('#pe-sign').value; o.desc = app.querySelector('#pe-desc').value; o.ooc = app.querySelector('#pe-ooc').value; lsSet('mp_v3_profile_' + n, o); page = 'profile:' + n; render(); alert('Saved'); } catch (e) { showErr('save: ' + e.message); } };
   const pf = app.querySelector('#pf-chat');
   if (pf) pf.onclick = () => { const n = page.slice(8); current = n; page = null; render(); };
@@ -758,7 +781,8 @@ function bind() {
   }
   const hs = app.querySelector('#h-search');
   if (hs) hs.onclick = () => { searchOpen = !searchOpen; render(); const inp = app.querySelector('#search-input'); if (inp) { inp.focus(); inp.oninput = () => { query = inp.value; render(); }; } };
-  } catch (e) { LOG('bind err', e); try { const b = document.createElement('div'); b.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:2147483002;background:#c00;color:#fff;padding:6px 10px;font-size:11px;border-radius:6px;max-width:80%'; b.textContent = 'bind error: ' + (e && e.message ? e.message : e); document.body.appendChild(b); setTimeout(() => b.remove(), 8000); } catch (_) {} }
+    bindOk = true;
+  } catch (e) { lastError = 'bind: ' + (e && e.message || e); LOG('bind err', e); try { const b = document.createElement('div'); b.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:2147483002;background:#c00;color:#fff;padding:6px 10px;font-size:11px;border-radius:6px;max-width:80%'; b.textContent = 'bind error: ' + (e && e.message ? e.message : e); document.body.appendChild(b); setTimeout(() => b.remove(), 8000); } catch (_) {} }
 }
 
 /* ---------- 动作 ---------- */
@@ -1124,4 +1148,5 @@ function mount() {
     f.onclick = openPhone; document.body.appendChild(f);
   }
 }
+window.__mp = { startRecog, pickImageFile, pickCover, saveAlbum, viewProfEdit, viewMoments, reactToMedia, parseMins, startRecord, stopRecord };
 jQuery(() => { mount(); LOG('mounted', APP_VERSION); });
