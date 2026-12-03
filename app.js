@@ -1,6 +1,6 @@
 import { getContext } from '../../../extensions.js';
 
-const APP_VERSION = '1.7.1';
+const APP_VERSION = '1.8.0';
 const LOG = (...a) => console.log('[mini-phone]', ...a);
 const K = { cover: 'mp_v3_cover', wall: 'mp_v3_wall', status: 'mp_v3_status', stickers: 'mp_v3_stickers', msgs: 'mp_v3_msgs', unread: 'mp_v3_unread', moments: 'mp_v3_moments', notes: 'mp_v3_notes', todos: 'mp_v3_todos' };
 
@@ -307,7 +307,7 @@ function viewChat(name) {
       const st = m.st || '';
       inner = '<img src="' + esc(m.url) + '" style="max-width:200px;max-height:260px;border-radius:6px;display:block;object-fit:cover;' + st + '">' + (m.text && m.text !== '[photo]' ? '<div style="font-size:13px;color:#666;margin-top:4px">' + esc(m.text) + '</div>' : '');
     }
-    else if (kind === 'audio') inner = '<div class="audio" data-audio="' + esc(m.id || '') + '"><span>▷</span><span style="font-size:13px;color:#576B95">' + esc(m.dur || '') + '"</span></div>';
+    else if (kind === 'audio') inner = '<div class="audio" data-audio="' + esc(m.id || '') + '" style="flex-direction:column;align-items:flex-start"><div style="display:flex;gap:8px;align-items:center"><span>▷</span><span style="font-size:13px;color:#576B95">' + esc(m.dur || '') + '"</span></div>' + (m.text && m.text !== '语音' ? '<div style="font-size:13px;color:#333;margin-top:3px">' + esc(m.text) + '</div>' : '') + '</div>';
     else if (kind === 'voice') inner = '<div class="card voice" data-voice="' + esc(m.id || '') + '" style="background:#fff;display:flex;align-items:center;gap:8px"><span style="font-size:17px">▷</span><span style="font-size:13px;color:#576B95">' + esc(m.dur || '语音') + '</span></div>';
     else inner = esc(m.text);
     const visual = (kind === 'image' && m.dataUrl) || kind === 'sticker' || kind === 'photo' || kind === 'audio' || kind === 'file' || kind === 'location' || kind === 'redpacket' || kind === 'transfer' || kind === 'gift' || kind === 'music';
@@ -355,6 +355,26 @@ function shrinkTo(dataUrl, max) {
 let recorder = null;
 let recChunks = [];
 let recStart = 0;
+let recog = null;
+let recText = '';
+function startRecog() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return;
+  try {
+    recog = new SR();
+    recog.lang = 'zh-CN';
+    recog.continuous = true;
+    recog.interimResults = false;
+    recText = '';
+    recog.onresult = (e) => {
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        if (e.results[i].isFinal) recText += e.results[i][0].transcript;
+      }
+    };
+    recog.onerror = () => {};
+    recog.start();
+  } catch (e) { recog = null; }
+}
 async function startRecord() {
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -363,15 +383,17 @@ async function startRecord() {
     recorder.ondataavailable = (e) => { if (e.data.size) recChunks.push(e.data); };
     recorder.start();
     recStart = Date.now();
+    startRecog();
   } catch (e) { lastErr = 'mic: ' + e.message; alert('无法使用麦克风。请到 Chrome 设置 → 网站设置 → 麦克风，把 127.0.0.1 设为允许，然后刷新页面。'); }
 }
 function stopRecord() {
   if (!recorder) return;
   const dur = Math.max(1, Math.round((Date.now() - recStart) / 1000));
+  try { if (recog) { recog.stop(); recog = null; } } catch (e) {}
   recorder.onstop = () => {
     const blob = new Blob(recChunks, { type: 'audio/webm' });
     const rd = new FileReader();
-    rd.onload = () => { push(current, { role: 'user', kind: 'audio', dataUrl: rd.result, dur: dur + '"', text: 'Voice', ts: Date.now() }); render(); };
+    rd.onload = () => { const said = (recText || '').trim(); push(current, { role: 'user', kind: 'audio', dataUrl: rd.result, dur: dur + '"', text: said || '语音', ts: Date.now() }); render(); if (said) reactToMedia(said); };
     rd.readAsDataURL(blob);
     recorder.stream.getTracks().forEach((t) => t.stop());
     recorder = null;
@@ -674,7 +696,7 @@ function bind() {
   app.querySelectorAll('[data-audio]').forEach((el) => { el.onclick = () => { const m = (msgs[current] || []).find((x) => x.id === el.dataset.audio); if (m && m.dataUrl) { try { new Audio(m.dataUrl).play(); } catch {} } }; });
     const eb = app.querySelector('#btn-emoji');
     if (eb) eb.onclick = () => { const sp = app.querySelector('#spane'); const pn2 = app.querySelector('#panel'); if (pn2) pn2.style.display = 'none'; if (sp) sp.style.display = sp.style.display === 'none' ? 'grid' : 'none'; };
-    app.querySelectorAll('[data-sticker]').forEach((el) => { el.onclick = () => { push(current, { role: 'user', kind: 'sticker', text: el.dataset.sticker, ts: Date.now() }); render(); }; });
+    app.querySelectorAll('[data-sticker]').forEach((el) => { el.onclick = () => { push(current, { role: 'user', kind: 'sticker', text: el.dataset.sticker, ts: Date.now() }); render(); reactToMedia('一个表情包 ' + el.dataset.sticker); }; });
     app.querySelectorAll('[data-custom]').forEach((el) => { el.onclick = () => { const u = stickers[Number(el.dataset.custom)]; if (u) { push(current, { role: 'user', kind: 'sticker', dataUrl: u, text: '[sticker]', ts: Date.now() }); render(); } }; });
     const sa = app.querySelector('#stk-add');
     if (sa) sa.onclick = addCustomSticker;
@@ -793,10 +815,26 @@ function notifyLock(text) {
     }).catch(() => {});
   } catch (e) {}
 }
+
+async function reactToMedia(desc) {
+  if (!current) return;
+  const chatName = current;
+  typing = true; typingChat = chatName; render();
+  const prev = lastOf(chatName);
+  const r = await gen(chatName, prev && prev.role === 'char', desc);
+  typing = false; typingChat = null;
+  if (r) {
+    const raw = r.split(/\n+/).map((x) => x.trim()).filter(Boolean);
+    for (const line of raw.slice(0, 3)) push(chatName, { role: 'char', text: line, ts: Date.now() });
+    if (current !== chatName) { unread[chatName] = (unread[chatName] || 0) + 1; saveUnread(); }
+  }
+  render();
+}
+
 function push(name, m) { if (!m.id) m.id = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); msgs[name] = msgs[name] || []; msgs[name].push(m); saveMsgs(); }
 
 let lastErr = '';
-async function gen(name, avoid) {
+async function gen(name, avoid, extra) {
   const c = chars.find((x) => x.name === name) || {};
   const arr = (msgs[name] || []).slice(-8);
   const history = arr.map((m) => (m.role === 'user' ? '她：' : '你：') + (m.text || '')).join('\n');
@@ -811,6 +849,7 @@ async function gen(name, avoid) {
     '【可选】偶尔可以单独一行发个表情包，写 [表情]🐶；可以单独一行发语音，写 [语音] 加想说的话；可以说自己在干嘛时单独一行写 [照片]，表示拍张照给她看（自拍、桌上的东西、窗外的天都行）。',
     '【习惯】平时两三条短句连着说，像真的在微信上聊天，别憋成一大段。',
     avoid ? '【注意】不要和上一句一样。' : '',
+    extra ? '【她刚发来】' + extra : '',
     '【最近】',
     history,
   ].filter(Boolean);
@@ -838,7 +877,7 @@ function compress(file, max) {
 }
 function pickImage(camera) {
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; if (camera) inp.setAttribute('capture', 'environment');
-  inp.onchange = async () => { const f = inp.files[0]; if (!f || !current) return; const u = await compress(f, 900); if (!u) return; push(current, { role: 'user', kind: 'image', dataUrl: u, text: '[图片]', ts: Date.now() }); render(); };
+  inp.onchange = async () => { const f = inp.files[0]; if (!f || !current) return; const u = await compress(f, 900); if (!u) return; push(current, { role: 'user', kind: 'image', dataUrl: u, text: '[图片]', ts: Date.now() }); render(); reactToMedia('一张图片'); };
   inp.click();
 }
 function previewImage(url) {
