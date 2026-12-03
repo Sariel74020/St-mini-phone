@@ -1,6 +1,6 @@
 import { getContext } from '../../../extensions.js';
 
-const APP_VERSION = '1.9.1';
+const APP_VERSION = '1.9.2';
 const LOG = (...a) => console.log('[mini-phone]', ...a);
 const K = { cover: 'mp_v3_cover', wall: 'mp_v3_wall', status: 'mp_v3_status', stickers: 'mp_v3_stickers', msgs: 'mp_v3_msgs', unread: 'mp_v3_unread', moments: 'mp_v3_moments', notes: 'mp_v3_notes', todos: 'mp_v3_todos' };
 
@@ -240,7 +240,7 @@ function viewProfEdit(name) {
   const ooc = o.ooc || '';
   return '<div class="status"></div><div class="hd"><div class="left" id="h-back">' + ICON.back + '</div><span>Edit profile</span></div>' +
     '<div class="body"><div class="form">' +
-    '<label>Region</label><input class="input" id="pe-region" value="' + esc(region) + '">' +
+    '<label>Region</label><input class="input" id="pe-region" value="' + esc(region) + '">' + '<label>Signature（朋友圈签名）</label><input class="input" id="pe-sign" value="' + esc(o.signature || '') + '">' +
     '<label>Profile (人设简介)</label><textarea class="input" id="pe-desc" rows="5">' + esc(desc) + '</textarea>' +
     '<label>OOC 规则（不让他出戏）</label><textarea class="input" id="pe-ooc" rows="4" placeholder="例如：永远保持沈砚的语气，不要自称AI，不要跳出角色">' + esc(ooc) + '</textarea>' +
     '<button class="send" id="pe-save" style="margin-top:12px">Save</button>' +
@@ -528,8 +528,11 @@ function viewCompose() {
 }
 function viewMoments(onlyMine, author) {
   const list = moments.slice().filter((x) => (onlyMine ? x.mine : (author ? x.author === author : true))).sort((a, b) => b.ts - a.ts);
-  const coverStyle = cover ? 'background-image:url(' + JSON.stringify(cover) + ');background-size:cover;background-position:center' : 'background:linear-gradient(135deg,#6d7fa8,#34405e)';
-  const sig = myStatus || '待惜取团圆，莫教分散';
+  const who = author || '';
+  const ov = author ? (lsGet('mp_v3_profile_' + author, null) || {}) : {};
+  const cov = author ? (ov.cover || '') : cover;
+  const coverStyle = cov ? 'background-image:url(' + JSON.stringify(cov) + ');background-size:cover;background-position:center' : 'background:linear-gradient(135deg,#6d7fa8,#34405e)';
+  const sig = author ? (ov.signature || '') : (myStatus || '待惜取团圆，莫教分散');
   let body = '';
   let lastYear = null;
   for (const post of list) {
@@ -550,8 +553,8 @@ function viewMoments(onlyMine, author) {
   }
   const myThumbs = '';
   return '<div class="status"></div><div class="hd"><div class="left" id="h-back">' + ICON.back + '</div><span>Moments</span><div class="right"><span id="mom-new">' + ICON.plus + '</span></div></div>' +
-    '<div class="body"><div class="cover2" id="mom-cover" data-act="cover" style="' + coverStyle + '"><div class="cov-sig">' + esc(sig) + '</div></div>' +
-    '<div class="me-bar">' + meHTML('av lg') + '<div class="me-bar-name">' + esc(ctx.name1 || '我') + '</div></div>' +
+    '<div class="body"><div class="cover2" id="mom-cover" data-act="cover" data-author="' + esc(author || '') + '" style="' + coverStyle + '"><div class="cov-sig">' + esc(sig) + '</div></div>' +
+    '<div class="me-bar">' + (author ? avHTML(chars.find((c) => c.name === author) || { name: author }, 'av lg') : meHTML('av lg')) + '<div class="me-bar-name">' + esc(author || ctx.name1 || '我') + '</div></div>' +
     (body || '<div class="empty">No moments yet</div>') + '</div>';
 }
 
@@ -679,7 +682,7 @@ function bind() {
   const pedit = app.querySelector('#pf-edit');
   if (pedit) pedit.onclick = () => { const n = page.slice(8); page = 'profedit:' + n; render(); };
   const peSave = app.querySelector('#pe-save');
-  if (peSave) peSave.onclick = () => { const n = page.slice(9); const o = lsGet('mp_v3_profile_' + n, null) || {}; o.region = app.querySelector('#pe-region').value; o.desc = app.querySelector('#pe-desc').value; o.ooc = app.querySelector('#pe-ooc').value; lsSet('mp_v3_profile_' + n, o); page = 'profile:' + n; render(); };
+  if (peSave) peSave.onclick = () => { const n = page.slice(9); const o = lsGet('mp_v3_profile_' + n, null) || {}; o.region = app.querySelector('#pe-region').value; o.signature = app.querySelector('#pe-sign').value; o.desc = app.querySelector('#pe-desc').value; o.ooc = app.querySelector('#pe-ooc').value; lsSet('mp_v3_profile_' + n, o); page = 'profile:' + n; render(); };
   const pf = app.querySelector('#pf-chat');
   if (pf) pf.onclick = () => { const n = page.slice(8); current = n; page = null; render(); };
   const send = app.querySelector('#chat-send');
@@ -742,7 +745,7 @@ function bind() {
   }
   const hs = app.querySelector('#h-search');
   if (hs) hs.onclick = () => { searchOpen = !searchOpen; render(); const inp = app.querySelector('#search-input'); if (inp) { inp.focus(); inp.oninput = () => { query = inp.value; render(); }; } };
-  } catch (e) { LOG('bind err', e); }
+  } catch (e) { LOG('bind err', e); try { const b = document.createElement('div'); b.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:2147483002;background:#c00;color:#fff;padding:6px 10px;font-size:11px;border-radius:6px;max-width:80%'; b.textContent = 'bind error: ' + (e && e.message ? e.message : e); document.body.appendChild(b); setTimeout(() => b.remove(), 8000); } catch (_) {} }
 }
 
 /* ---------- 动作 ---------- */
@@ -915,7 +918,7 @@ function pickImageFile(cb, multiple) {
   };
   inp.click();
 }
-function pickCover() {
+function pickCover(authorName) {
   const inp = document.createElement('input');
   inp.type = 'file';
   inp.accept = 'image/*';
@@ -925,7 +928,11 @@ function pickCover() {
     const f = inp.files[0];
     if (f) {
       const u = await compress(f, 1200);
-      if (u) { cover = u; saveMisc(); render(); }
+      if (u) {
+        if (authorName) { const o = lsGet('mp_v3_profile_' + authorName, null) || {}; o.cover = u; lsSet('mp_v3_profile_' + authorName, o); }
+        else { cover = u; saveMisc(); }
+        render();
+      }
     }
     setTimeout(() => inp.remove(), 1000);
   };
@@ -1084,7 +1091,7 @@ async function openPhone() {
 function delegatedClick(e) {
   const t = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
   if (!t) return;
-  if (t.dataset.act === 'cover') { pickCover(); return; }
+  if (t.dataset.act === 'cover') { pickCover(t.dataset.author || ''); return; }
   page = t.dataset.act;
   render();
   if (page === 'moments') aiReact();
