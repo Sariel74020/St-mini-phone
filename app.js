@@ -1,6 +1,6 @@
 import { getContext } from '../../../extensions.js';
 
-const APP_VERSION = '1.8.3';
+const APP_VERSION = '1.8.4';
 const LOG = (...a) => console.log('[mini-phone]', ...a);
 const K = { cover: 'mp_v3_cover', wall: 'mp_v3_wall', status: 'mp_v3_status', stickers: 'mp_v3_stickers', msgs: 'mp_v3_msgs', unread: 'mp_v3_unread', moments: 'mp_v3_moments', notes: 'mp_v3_notes', todos: 'mp_v3_todos' };
 
@@ -220,7 +220,7 @@ function viewWeixin() {
       '<div class="rmsg">' + preview + '</div></div>' + (u ? '<div class="unread">' + u + '</div>' : '') + '</div>';
   }).join('');
   const searchBar = query !== '' || searchOpen ? '<div class="searchbar"><input id="search-input" value="' + esc(query) + '" placeholder="Search"></div>' : '';
-  return header('Weixin' + (chars.length ? ' (' + totalUnread() + ')' : ''), { close: true }) + searchBar +
+  return header('Weixin ' + APP_VERSION, { close: true }) + searchBar +
     '<div class="body"><div class="list">' + (rows || '<div class="empty">No chats</div>') + '</div></div>' + tabbar('weixin');
 }
 

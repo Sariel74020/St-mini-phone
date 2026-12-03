@@ -1,11 +1,11 @@
 {
-    "display_name": "Mini Phone 微信 1.8.3",
+    "display_name": "Mini Phone 微信 1.8.4",
     "loading_order": 1001,
     "requires": [],
     "optional": [],
-    "js": "app-v4.js",
+    "js": "app-v5.js",
     "css": "style.css",
     "author": "sariel74020",
-    "version": "1.8.3",
+    "version": "1.8.4",
     "homePage": "https://github.com/sariel74020/st-mini-phone"
 }
