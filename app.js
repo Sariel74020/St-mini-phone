@@ -1,6 +1,6 @@
 import { getContext } from '../../../extensions.js';
 
-const APP_VERSION = '2.1.0';
+const APP_VERSION = '2.2.0';
 const LOG = (...a) => console.log('[mini-phone]', ...a);
 const K = { cover: 'mp_v3_cover', wall: 'mp_v3_wall', status: 'mp_v3_status', stickers: 'mp_v3_stickers', msgs: 'mp_v3_msgs', unread: 'mp_v3_unread', moments: 'mp_v3_moments', notes: 'mp_v3_notes', todos: 'mp_v3_todos' };
 
@@ -168,6 +168,24 @@ function genPhotoURL(prompt) {
   const p = encodeURIComponent(prompt + ', candid phone snapshot, natural light, realistic');
   photoSeed = Math.floor(Math.random() * 100000);
   return 'https://image.pollinations.ai/prompt/' + p + '?width=768&height=1024&nologo=true&seed=' + photoSeed;
+}
+async function genImage(prompt) {
+  const m = modelCfg();
+  if (!m.key || !m.base) return '';
+  const url = m.base.replace(/\/$/, '') + '/images/generations';
+  const body = { model: m.imageModel || 'gpt-image-2', prompt: prompt + ', realistic candid phone photo, natural light', n: 1, size: '1024x1024' };
+  const r = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + m.key },
+    body: JSON.stringify(body),
+  });
+  if (!r.ok) throw new Error('img HTTP ' + r.status);
+  const j = await r.json();
+  const it = j.data && j.data[0];
+  if (!it) throw new Error('no image data');
+  if (it.b64_json) return 'data:image/png;base64,' + it.b64_json;
+  if (it.url) return it.url;
+  return '';
 }
 function photoMsg(ch, caption) {
   const scene = caption && caption.length > 2 ? caption : 'office desk, suit, papers at dusk';
@@ -508,7 +526,7 @@ function viewModel() {
   return '<div class="status"></div><div class="hd"><div class="left" id="h-back">' + ICON.back + '</div><span>Custom model</span><div class="right"><span id="md-save" style="color:#07C160;font-size:16px">Save</span></div></div>' +
     '<div class="body"><div class="form">' +
     '<label>Base URL</label><input class="input" id="md-base" value="' + esc(m.base || 'https://api.gemai.cc/v1') + '" placeholder="https://api.example.com/v1">' +
-    '<label>Model</label><input class="input" id="md-model" value="' + esc(m.model || '[满血B]gemini-4-argon') + '">' +
+        '<label>Model (chat)</label><input class="input" id="md-model" value="' + esc(m.model || '[满血B]gemini-4-argon') + '">' + '<label>Image model</label><input class="input" id="md-img" value="' + esc(m.imageModel || 'gpt-image-2') + '">' +
     '<label>API Key</label><input class="input" id="md-key" value="' + esc(m.key || '') + '" placeholder="sk-...">' +
     '<button class="send" id="md-test" style="margin-top:12px">Test</button>' +
     '<div id="md-result" style="padding:10px 2px;font-size:13px;color:#666"></div>' +
@@ -756,12 +774,12 @@ function bind() {
   const pedit = app.querySelector('#pf-edit');
   if (pedit) pedit.onclick = () => { const n = page.slice(8); page = 'profedit:' + n; render(); };
   const mdSave = app.querySelector('#md-save');
-  if (mdSave) mdSave.onclick = () => { lsSet('mp_v3_model', { base: app.querySelector('#md-base').value.trim(), model: app.querySelector('#md-model').value.trim(), key: app.querySelector('#md-key').value.trim() }); alert('Saved'); };
+  if (mdSave) mdSave.onclick = () => { lsSet('mp_v3_model', { base: app.querySelector('#md-base').value.trim(), model: app.querySelector('#md-model').value.trim(), imageModel: (app.querySelector('#md-img') && app.querySelector('#md-img').value.trim()) || 'gpt-image-2', key: app.querySelector('#md-key').value.trim() }); alert('Saved'); };
   const mdTest = app.querySelector('#md-test');
   if (mdTest) mdTest.onclick = async () => {
     const box = app.querySelector('#md-result'); box.textContent = 'testing...';
     try {
-      lsSet('mp_v3_model', { base: app.querySelector('#md-base').value.trim(), model: app.querySelector('#md-model').value.trim(), key: app.querySelector('#md-key').value.trim() });
+      lsSet('mp_v3_model', { base: app.querySelector('#md-base').value.trim(), model: app.querySelector('#md-model').value.trim(), imageModel: (app.querySelector('#md-img') && app.querySelector('#md-img').value.trim()) || 'gpt-image-2', key: app.querySelector('#md-key').value.trim() });
       const t = await callModel([{ role: 'user', content: '用一句中文打个招呼' }]);
       box.textContent = 'OK: ' + t;
     } catch (e) { box.textContent = 'FAIL: ' + e.message; }
@@ -868,6 +886,7 @@ async function doSend() {
         const cap = line.replace(/^\[照片[^\]]*\]?[:：]?/, '').trim();
         const vars = ['object-position:50% 20%;transform:scale(1.15)', 'object-position:50% 40%;filter:brightness(.95) saturate(1.1)', 'object-position:50% 10%;transform:scale(1.3)', 'object-position:40% 30%;filter:contrast(1.05)'];
         msg = photoMsg(ch, cap);
+        try { const u = await genImage(cap || 'office desk, suit, papers'); if (u) msg.url = u; } catch (e) { LOG('img fail', e); }
       } else if (line.startsWith('[表情]')) {
         const useCustom = stickers.length && Math.random() < 0.5;
         msg = useCustom
