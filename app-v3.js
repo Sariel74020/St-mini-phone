@@ -1,6 +1,6 @@
 import { getContext } from '../../../extensions.js';
 
-const APP_VERSION = '1.8.0';
+const APP_VERSION = '1.8.1';
 const LOG = (...a) => console.log('[mini-phone]', ...a);
 const K = { cover: 'mp_v3_cover', wall: 'mp_v3_wall', status: 'mp_v3_status', stickers: 'mp_v3_stickers', msgs: 'mp_v3_msgs', unread: 'mp_v3_unread', moments: 'mp_v3_moments', notes: 'mp_v3_notes', todos: 'mp_v3_todos' };
 
@@ -838,13 +838,14 @@ async function gen(name, avoid, extra) {
   const c = chars.find((x) => x.name === name) || {};
   const arr = (msgs[name] || []).slice(-8);
   const history = arr.map((m) => (m.role === 'user' ? '她：' : '你：') + (m.text || '')).join('\n');
+  const ov = lsGet('mp_v3_profile_' + name, null) || {};
   const lines = [
-    (c.data && c.data.description) || '',
+    ov.desc != null && ov.desc !== '' ? ov.desc : ((c.data && c.data.description) || ''),
     '【现在】' + fmtNow() + '（北京时间）。',
     '【规则】你是个正常人，先回应她这句话本身。只有当她说「锁抖音/小红书/B站/夸克 X分钟」这类明确的锁手机请求时，才回一句「锁了，X分钟」。其它话题一律不要提锁手机，不要无缘无故说「锁了」。',
     '【格式】只输出你说出口的话。禁止动作描写、心理描写、场景描写。禁止时间、昵称、「微信」这类前缀。不要重复你之前说过的话。',
     '【场景】你在微信上和' + (ctx.name1 || '她') + '聊天。',
-    (function () { const o = lsGet('mp_v3_profile_' + name, null) || {}; return o.ooc ? '【必须遵守】' + o.ooc : ''; })(),
+    ov.ooc ? '【必须遵守】' + ov.ooc : '',
     '【风格】一次说三四十字，一两句话就够，口语。带点玩笑和揶揄，可以逗她，别太正经。偶尔黏人一点（提醒吃饭、催睡觉、说想她），但不要油腻、不要用力过猛。',
     '【可选】偶尔可以单独一行发个表情包，写 [表情]🐶；可以单独一行发语音，写 [语音] 加想说的话；可以说自己在干嘛时单独一行写 [照片]，表示拍张照给她看（自拍、桌上的东西、窗外的天都行）。',
     '【习惯】平时两三条短句连着说，像真的在微信上聊天，别憋成一大段。',
