@@ -1,6 +1,6 @@
 import { getContext } from '../../../extensions.js';
 
-const APP_VERSION = '1.5.2';
+const APP_VERSION = '1.6.0';
 const LOG = (...a) => console.log('[mini-phone]', ...a);
 const K = { cover: 'mp_v3_cover', wall: 'mp_v3_wall', status: 'mp_v3_status', stickers: 'mp_v3_stickers', msgs: 'mp_v3_msgs', unread: 'mp_v3_unread', moments: 'mp_v3_moments', notes: 'mp_v3_notes', todos: 'mp_v3_todos' };
 
@@ -95,7 +95,7 @@ host.id = 'mp-host';
 host.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;width:100%;height:100%;z-index:2147483000;display:none;background:#EDEDED;';
 document.body.appendChild(host);
 const shadow = host.attachShadow({ mode: 'open' });
-shadow.innerHTML = '<style>' + ".app{position:fixed;top:0;left:0;right:0;bottom:0;width:100vw;height:100vh;display:flex;flex-direction:column;background:#EDEDED;color:#000;font-family:-apple-system,\"PingFang SC\",\"Noto Sans SC\",sans-serif;font-size:17px;overflow:hidden}.status{height:24px;flex:0 0 auto}.hd{height:44px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;position:relative;font-size:17px;font-weight:600}.hd .left,.hd .right{position:absolute;top:0;height:44px;display:flex;align-items:center;gap:18px}.hd .left{left:14px}.hd .right{right:14px}.hd svg{width:24px;height:24px;display:block}.body{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#EDEDED}.tabbar{height:56px;flex:0 0 auto;display:flex;background:#F7F7F7;border-top:0.5px solid rgba(0,0,0,.12)}.tabbar .t{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10px;color:#7a7a7a;position:relative}.tabbar .t.on{color:#07C160}.tabbar svg{width:26px;height:26px}.badge{position:absolute;top:4px;left:50%;margin-left:4px;min-width:16px;height:16px;border-radius:8px;background:#FA5151;color:#fff;font-size:10px;display:flex;align-items:center;justify-content:center;padding:0 4px}.row{display:flex;align-items:center;padding:10px 14px;background:#fff;border-bottom:.5px solid rgba(0,0,0,.08);gap:12px}.row:active{background:#e5e5e5}.av{width:48px;height:48px;border-radius:6px;object-fit:cover;background:#ddd;flex:0 0 auto}.av.sm{width:40px;height:40px}.av.lg{width:64px;height:64px;border-radius:8px}.rmain{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}.rtop{display:flex;justify-content:space-between;align-items:baseline}.rname{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rtime{font-size:12px;color:#b2b2b2;flex:0 0 auto;margin-left:8px}.rmsg{font-size:14px;color:#999;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.unread{min-width:18px;height:18px;border-radius:9px;background:#FA5151;color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center;padding:0 5px;flex:0 0 auto}.sechead{padding:8px 14px;font-size:13px;color:#888;background:#EDEDED}.list{background:#fff}.me-head{display:flex;gap:14px;padding:22px 16px 16px;background:#fff}.me-name{font-size:20px;font-weight:600}.me-id{font-size:14px;color:#8a8a8a;margin-top:6px}.chat{flex:1 1 auto;overflow-y:auto;padding:10px 10px 14px;background:#EDEDED}.day{text-align:center;font-size:12px;color:#b2b2b2;margin:10px 0}.more{text-align:center;font-size:13px;color:#576B95;padding:8px 0}.msg{display:flex;gap:8px;margin-bottom:14px;align-items:flex-start}.msg.me{flex-direction:row-reverse}.msg .av{width:40px;height:40px;border-radius:4px}.bub{max-width:68%;padding:9px 12px;border-radius:4px;background:#fff;font-size:16px;line-height:1.45;word-break:break-word}.msg.me .bub{background:#95EC69}.bub img{max-width:200px;display:block;border-radius:4px}.msg-img img{max-width:190px;display:block;border-radius:6px}.bub.failed{background:#ffecec;color:#c33}.typing{color:#999;font-size:14px}.inputbar{flex:0 0 auto;display:flex;gap:8px;padding:8px 10px;background:#F7F7F7;border-top:.5px solid rgba(0,0,0,.12);align-items:flex-end}.input{flex:1;min-height:36px;max-height:100px;padding:8px 10px;border-radius:4px;border:none;outline:none;font-size:16px;background:#fff;resize:none}.send{background:#07C160;color:#fff;border:none;border-radius:4px;padding:9px 14px;font-size:15px}.plus{width:34px;height:34px;border-radius:50%;background:#fff;border:none;font-size:20px;line-height:1}.empty{padding:80px 20px;text-align:center;color:#b2b2b2;font-size:14px}.sheet{position:absolute;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;z-index:5}.sheet .box{width:100%;background:#f7f7f7;border-radius:12px 12px 0 0;overflow:hidden}.sheet .it{padding:16px;text-align:center;background:#fff;border-bottom:.5px solid #eee;font-size:17px}.sheet .cancel{padding:16px;text-align:center;background:#fff;color:#888}.searchbar{padding:8px 12px;background:#EDEDED}.searchbar input{width:100%;padding:8px 10px;border-radius:6px;border:none;background:#fff;font-size:15px}.gal{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:3px}.gal img{width:100%;aspect-ratio:1/1;object-fit:cover}.composer{padding:10px 12px;background:#fff;display:flex;flex-direction:column;gap:8px;border-bottom:8px solid #EDEDED}.composer .send{align-self:flex-end}.pf-head{display:flex;gap:16px;padding:24px 16px;background:#fff;align-items:center;border-bottom:8px solid #EDEDED}.pf-name{font-size:22px;font-weight:600}.pf-line{font-size:14px;color:#8a8a8a;margin-top:5px}.pf-desc{padding:12px 16px;background:#fff;font-size:15px;line-height:1.6;white-space:pre-wrap;color:#333}.pf-thumbs{display:flex;gap:4px;margin-left:auto}.pf-thumbs img,.pf-thumbs .ph{width:40px;height:40px;border-radius:4px;object-fit:cover;background:#f0f0f0}.post{background:#fff;padding:14px 14px 10px;border-bottom:1px solid #f0f0f0}.post-head{display:flex;gap:10px;align-items:center}.post-text{margin:8px 0 6px;font-size:16px;line-height:1.5;white-space:pre-wrap}.post-imgs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:6px 0}.post-imgs img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:4px}.post-actions{display:flex;gap:22px;color:#576B95;font-size:14px;padding-top:4px}.like.on{color:#FA5151}.cmts{margin-top:8px;background:#f7f7f7;border-radius:4px;padding:8px;font-size:14px;line-height:1.7}.cmt b{color:#576B95;font-weight:600}.panel{background:#F7F7F7;border-top:.5px solid rgba(0,0,0,.1);padding:14px 8px 6px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px 4px}.pitem{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;color:#7a7a7a}.pitem .ico{width:56px;height:56px;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:24px}.filecard{display:flex;gap:10px;align-items:center;min-width:180px}.filecard .fico{width:40px;height:48px;border-radius:4px;background:#FA5151;color:#fff;font-size:10px;display:flex;align-items:center;justify-content:center;font-weight:700}.filecard .fname{font-size:14px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.filecard .fsize{font-size:11px;color:#999}.card{border-radius:6px;padding:10px 12px;min-width:150px}.card .amt{font-size:18px;font-weight:600}.card .sub{font-size:12px;opacity:.8;margin-top:4px}.emoji{font-size:30px;padding:6px 10px}.stk{font-size:44px;line-height:1}.spane{background:#F7F7F7;border-top:.5px solid rgba(0,0,0,.1);padding:10px;display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.spane .st{background:#fff;border-radius:8px;height:56px;display:flex;align-items:center;justify-content:center;font-size:26px}.spane .st img{width:44px;height:44px;object-fit:contain}.avtxt{display:flex;align-items:center;justify-content:center;background:#07C160;color:#fff;font-size:18px;font-weight:600}.audio{display:flex;align-items:center;gap:8px;min-width:110px}.cover{height:180px;background:#3a4a6b;display:flex;align-items:flex-end;justify-content:flex-end;padding:10px}.cov-tip{color:rgba(255,255,255,.8);font-size:12px}.me-status{font-size:13px;color:#8a8a8a;margin-top:6px}.thumb{position:relative}.thumb .rm{position:absolute;top:2px;right:2px;width:18px;height:18px;border-radius:9px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center}.mom-tools{padding:6px 2px;font-size:13px;color:#FA5151}" + '</style><div class="app" id="app"></div>';
+shadow.innerHTML = '<style>' + ".app{position:fixed;top:0;left:0;right:0;bottom:0;width:100vw;height:100vh;display:flex;flex-direction:column;background:#EDEDED;color:#000;font-family:-apple-system,\"PingFang SC\",\"Noto Sans SC\",sans-serif;font-size:17px;overflow:hidden}.status{height:24px;flex:0 0 auto}.hd{height:44px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;position:relative;font-size:17px;font-weight:600}.hd .left,.hd .right{position:absolute;top:0;height:44px;display:flex;align-items:center;gap:18px}.hd .left{left:14px}.hd .right{right:14px}.hd svg{width:24px;height:24px;display:block}.body{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#EDEDED}.tabbar{height:56px;flex:0 0 auto;display:flex;background:#F7F7F7;border-top:0.5px solid rgba(0,0,0,.12)}.tabbar .t{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10px;color:#7a7a7a;position:relative}.tabbar .t.on{color:#07C160}.tabbar svg{width:26px;height:26px}.badge{position:absolute;top:4px;left:50%;margin-left:4px;min-width:16px;height:16px;border-radius:8px;background:#FA5151;color:#fff;font-size:10px;display:flex;align-items:center;justify-content:center;padding:0 4px}.row{display:flex;align-items:center;padding:10px 14px;background:#fff;border-bottom:.5px solid rgba(0,0,0,.08);gap:12px}.row:active{background:#e5e5e5}.av{width:48px;height:48px;border-radius:6px;object-fit:cover;background:#ddd;flex:0 0 auto}.av.sm{width:40px;height:40px}.av.lg{width:64px;height:64px;border-radius:8px}.rmain{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}.rtop{display:flex;justify-content:space-between;align-items:baseline}.rname{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rtime{font-size:12px;color:#b2b2b2;flex:0 0 auto;margin-left:8px}.rmsg{font-size:14px;color:#999;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.unread{min-width:18px;height:18px;border-radius:9px;background:#FA5151;color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center;padding:0 5px;flex:0 0 auto}.sechead{padding:8px 14px;font-size:13px;color:#888;background:#EDEDED}.list{background:#fff}.me-head{display:flex;gap:14px;padding:22px 16px 16px;background:#fff}.me-name{font-size:20px;font-weight:600}.me-id{font-size:14px;color:#8a8a8a;margin-top:6px}.chat{flex:1 1 auto;overflow-y:auto;padding:10px 10px 14px;background:#EDEDED}.day{text-align:center;font-size:12px;color:#b2b2b2;margin:10px 0}.more{text-align:center;font-size:13px;color:#576B95;padding:8px 0}.msg{display:flex;gap:8px;margin-bottom:14px;align-items:flex-start}.msg.me{flex-direction:row-reverse}.msg .av{width:40px;height:40px;border-radius:4px}.bub{max-width:68%;padding:9px 12px;border-radius:4px;background:#fff;font-size:16px;line-height:1.45;word-break:break-word}.msg.me .bub{background:#95EC69}.bub img{max-width:200px;display:block;border-radius:4px}.msg-img img{max-width:190px;display:block;border-radius:6px}.bub.failed{background:#ffecec;color:#c33}.typing{color:#999;font-size:14px}.inputbar{flex:0 0 auto;display:flex;gap:8px;padding:8px 10px;background:#F7F7F7;border-top:.5px solid rgba(0,0,0,.12);align-items:flex-end}.input{flex:1;min-height:36px;max-height:100px;padding:8px 10px;border-radius:4px;border:none;outline:none;font-size:16px;background:#fff;resize:none}.send{background:#07C160;color:#fff;border:none;border-radius:4px;padding:9px 14px;font-size:15px}.plus{width:34px;height:34px;border-radius:50%;background:#fff;border:none;font-size:20px;line-height:1}.empty{padding:80px 20px;text-align:center;color:#b2b2b2;font-size:14px}.sheet{position:absolute;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;z-index:5}.sheet .box{width:100%;background:#f7f7f7;border-radius:12px 12px 0 0;overflow:hidden}.sheet .it{padding:16px;text-align:center;background:#fff;border-bottom:.5px solid #eee;font-size:17px}.sheet .cancel{padding:16px;text-align:center;background:#fff;color:#888}.searchbar{padding:8px 12px;background:#EDEDED}.searchbar input{width:100%;padding:8px 10px;border-radius:6px;border:none;background:#fff;font-size:15px}.gal{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:3px}.gal img{width:100%;aspect-ratio:1/1;object-fit:cover}.composer{padding:10px 12px;background:#fff;display:flex;flex-direction:column;gap:8px;border-bottom:8px solid #EDEDED}.composer .send{align-self:flex-end}.pf-head{display:flex;gap:16px;padding:24px 16px;background:#fff;align-items:center;border-bottom:8px solid #EDEDED}.pf-name{font-size:22px;font-weight:600}.pf-line{font-size:14px;color:#8a8a8a;margin-top:5px}.pf-desc{padding:12px 16px;background:#fff;font-size:15px;line-height:1.6;white-space:pre-wrap;color:#333}.pf-thumbs{display:flex;gap:4px;margin-left:auto}.pf-thumbs img,.pf-thumbs .ph{width:40px;height:40px;border-radius:4px;object-fit:cover;background:#f0f0f0}.post{background:#fff;padding:14px 14px 10px;border-bottom:1px solid #f0f0f0}.post-head{display:flex;gap:10px;align-items:center}.post-text{margin:8px 0 6px;font-size:16px;line-height:1.5;white-space:pre-wrap}.post-imgs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:6px 0}.post-imgs img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:4px}.post-actions{display:flex;gap:22px;color:#576B95;font-size:14px;padding-top:4px}.like.on{color:#FA5151}.cmts{margin-top:8px;background:#f7f7f7;border-radius:4px;padding:8px;font-size:14px;line-height:1.7}.cmt b{color:#576B95;font-weight:600}.panel{background:#F7F7F7;border-top:.5px solid rgba(0,0,0,.1);padding:14px 8px 6px;display:grid;grid-template-columns:repeat(4,1fr);gap:14px 4px}.pitem{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;color:#7a7a7a}.pitem .ico{width:56px;height:56px;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:24px}.filecard{display:flex;gap:10px;align-items:center;min-width:180px}.filecard .fico{width:40px;height:48px;border-radius:4px;background:#FA5151;color:#fff;font-size:10px;display:flex;align-items:center;justify-content:center;font-weight:700}.filecard .fname{font-size:14px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.filecard .fsize{font-size:11px;color:#999}.card{border-radius:6px;padding:10px 12px;min-width:150px}.card .amt{font-size:18px;font-weight:600}.card .sub{font-size:12px;opacity:.8;margin-top:4px}.emoji{font-size:30px;padding:6px 10px}.stk{font-size:44px;line-height:1}.spane{background:#F7F7F7;border-top:.5px solid rgba(0,0,0,.1);padding:10px;display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.spane .st{background:#fff;border-radius:8px;height:56px;display:flex;align-items:center;justify-content:center;font-size:26px}.spane .st img{width:44px;height:44px;object-fit:contain}.avtxt{display:flex;align-items:center;justify-content:center;background:#07C160;color:#fff;font-size:18px;font-weight:600}.audio{display:flex;align-items:center;gap:8px;min-width:110px}.cover{height:180px;background:#3a4a6b;display:flex;align-items:flex-end;justify-content:flex-end;padding:10px}.cov-tip{color:rgba(255,255,255,.8);font-size:12px}.me-status{font-size:13px;color:#8a8a8a;margin-top:6px}.thumb{position:relative}.thumb .rm{position:absolute;top:2px;right:2px;width:18px;height:18px;border-radius:9px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center}.mom-tools{padding:6px 2px;font-size:13px;color:#FA5151}.form{padding:14px 16px;background:#fff;display:flex;flex-direction:column;gap:8px}.form label{font-size:13px;color:#8a8a8a;margin-top:6px}.form .input{width:100%;min-height:38px;padding:8px 10px;border:1px solid #e5e5e5;border-radius:6px;font-size:15px}" + '</style><div class="app" id="app"></div>';
 
 const app = shadow.getElementById('app');
 let ctx = getContext();
@@ -231,6 +231,22 @@ function viewContacts() {
   return header('Contacts', { close: true }) + '<div class="body">' + sp + '<div class="sechead">Starred</div>' + (ppl || '<div class="empty">No characters</div>') + '</div>' + tabbar('contacts');
 }
 
+
+function viewProfEdit(name) {
+  const c = chars.find((x) => x.name === name) || { name: name };
+  const o = lsGet('mp_v3_profile_' + name, null) || {};
+  const desc = o.desc != null ? o.desc : ((c.data && c.data.description) || '');
+  const region = o.region || 'Shanghai Huangpu';
+  const ooc = o.ooc || '';
+  return '<div class="status"></div><div class="hd"><div class="left" id="h-back">' + ICON.back + '</div><span>Edit profile</span></div>' +
+    '<div class="body"><div class="form">' +
+    '<label>Region</label><input class="input" id="pe-region" value="' + esc(region) + '">' +
+    '<label>Profile (人设简介)</label><textarea class="input" id="pe-desc" rows="5">' + esc(desc) + '</textarea>' +
+    '<label>OOC 规则（不让他出戏）</label><textarea class="input" id="pe-ooc" rows="4" placeholder="例如：永远保持沈砚的语气，不要自称AI，不要跳出角色">' + esc(ooc) + '</textarea>' +
+    '<button class="send" id="pe-save" style="margin-top:12px">Save</button>' +
+    '</div></div>';
+}
+
 function viewProfile(name) {
   const c = chars.find((x) => x.name === name) || { name: name };
   const override = lsGet('mp_v3_profile_' + name, null) || {};
@@ -317,8 +333,9 @@ function addCustomSticker() {
   pickImageFile(async (u) => {
     const small = await shrinkTo(u, 260);
     stickers.push(small || u);
-    saveStickers(); render();
-  });
+    saveStickers();
+  }, true);
+  setTimeout(() => render(), 3000);
 }
 function shrinkTo(dataUrl, max) {
   return new Promise((res) => {
@@ -574,6 +591,7 @@ function render() {
   else if (page === 'todos') html = viewTodos();
   else if (page === 'settings') html = viewSettings();
   else if (page && page.startsWith('profile:')) html = viewProfile(page.slice(8));
+  else if (page && page.startsWith('profedit:')) html = viewProfEdit(page.slice(9));
   else if (current) html = viewChat(current);
   else if (tab === 'weixin') html = viewWeixin();
   else if (tab === 'contacts') html = viewContacts();
@@ -610,6 +628,7 @@ function bind() {
   if (mp) mp.onclick = pickMomentImage;
   // cover handled via delegation
   app.querySelectorAll('[data-posts]').forEach((el) => { el.onclick = () => { page = 'posts:' + el.dataset.posts; render(); }; });
+  app.querySelectorAll('.pf-thumbs').forEach((el) => { el.style.cursor = 'pointer'; el.onclick = () => { page = 'posts:' + (page || '').slice(8); render(); }; });
   const asv = app.querySelector('#alb-save');
   if (asv) asv.onclick = saveAlbum;
   const acl = app.querySelector('#alb-clear');
@@ -621,7 +640,9 @@ function bind() {
   const more = app.querySelector('#pf-more');
   if (more) more.onclick = () => { const d = app.querySelector('#pf-desc'); if (d) d.style.display = d.style.display === 'none' ? 'block' : 'none'; };
   const pedit = app.querySelector('#pf-edit');
-  if (pedit) pedit.onclick = () => { const n = page.slice(8); const cur = lsGet('mp_v3_profile_' + n, null) || {}; const v = window.prompt('编辑简介（留空恢复原设定）', cur.desc != null ? cur.desc : ''); if (v === null) return; cur.desc = v; lsSet('mp_v3_profile_' + n, cur); render(); };
+  if (pedit) pedit.onclick = () => { const n = page.slice(8); page = 'profedit:' + n; render(); };
+  const peSave = app.querySelector('#pe-save');
+  if (peSave) peSave.onclick = () => { const n = page.slice(9); const o = lsGet('mp_v3_profile_' + n, null) || {}; o.region = app.querySelector('#pe-region').value; o.desc = app.querySelector('#pe-desc').value; o.ooc = app.querySelector('#pe-ooc').value; lsSet('mp_v3_profile_' + n, o); page = 'profile:' + n; render(); };
   const pf = app.querySelector('#pf-chat');
   if (pf) pf.onclick = () => { const n = page.slice(8); current = n; page = null; render(); };
   const send = app.querySelector('#chat-send');
@@ -636,10 +657,11 @@ function bind() {
     app.querySelectorAll('[data-p]').forEach((el) => { el.onclick = () => handlePanel(el.dataset.p); });
     const mic = app.querySelector('#btn-mic');
     if (mic) {
-      mic.addEventListener('touchstart', (e) => { e.preventDefault(); startRecord(); }, { passive: false });
-      mic.addEventListener('touchend', (e) => { e.preventDefault(); stopRecord(); }, { passive: false });
-      mic.addEventListener('mousedown', (e) => { e.preventDefault(); startRecord(); });
-      mic.addEventListener('mouseup', (e) => { e.preventDefault(); stopRecord(); });
+      mic.onclick = async () => {
+        if (recorder) { stopRecord(); mic.textContent = '🎤'; mic.style.background = '#fff'; return; }
+        await startRecord();
+        if (recorder) { mic.textContent = '⏹'; mic.style.background = '#FA5151'; }
+      };
     }
     app.querySelectorAll('.msg-img img, .post-imgs img, .thumb img, .gal img').forEach((el) => { el.style.cursor = 'zoom-in'; el.onclick = (e) => { e.stopPropagation(); previewImage(el.src); }; });
   app.querySelectorAll('[data-audio]').forEach((el) => { el.onclick = () => { const m = (msgs[current] || []).find((x) => x.id === el.dataset.audio); if (m && m.dataUrl) { try { new Audio(m.dataUrl).play(); } catch {} } }; });
@@ -771,6 +793,7 @@ async function gen(name, avoid) {
     '【规则】你是个正常人，先回应她这句话本身。只有当她说「锁抖音/小红书/B站/夸克 X分钟」这类明确的锁手机请求时，才回一句「锁了，X分钟」。其它话题一律不要提锁手机，不要无缘无故说「锁了」。',
     '【格式】只输出你说出口的话。禁止动作描写、心理描写、场景描写。禁止时间、昵称、「微信」这类前缀。不要重复你之前说过的话。',
     '【场景】你在微信上和' + (ctx.name1 || '她') + '聊天。',
+    (function () { const o = lsGet('mp_v3_profile_' + name, null) || {}; return o.ooc ? '【必须遵守】' + o.ooc : ''; })(),
     '【风格】一次说三四十字，一两句话就够，口语。带点玩笑和揶揄，可以逗她，别太正经。偶尔黏人一点（提醒吃饭、催睡觉、说想她），但不要油腻、不要用力过猛。',
     '【可选】偶尔可以单独一行发个表情包，写 [表情]🐶；可以单独一行发语音，写 [语音] 加想说的话；可以说自己在干嘛时单独一行写 [照片]，表示拍张照给她看（自拍、桌上的东西、窗外的天都行）。',
     '【习惯】平时两三条短句连着说，像真的在微信上聊天，别憋成一大段。',
@@ -814,17 +837,18 @@ function previewImage(url) {
   box.onclick = () => box.remove();
   app.appendChild(box);
 }
-function pickImageFile(cb) {
+function pickImageFile(cb, multiple) {
   const inp = document.createElement('input');
   inp.type = 'file';
   inp.accept = 'image/*';
+  if (multiple) inp.multiple = true;
   inp.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
   document.body.appendChild(inp);
   inp.onchange = async () => {
-    const f = inp.files[0];
-    if (f) {
+    const files = Array.from(inp.files || []);
+    for (const f of files) {
       const u = await compress(f, 1200);
-      if (u) cb(u);
+      if (u) await cb(u);
     }
     setTimeout(() => inp.remove(), 1000);
   };
