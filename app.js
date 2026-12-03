@@ -1,6 +1,6 @@
 import { getContext } from '../../../extensions.js';
 
-const APP_VERSION = '1.5.1';
+const APP_VERSION = '1.5.2';
 const LOG = (...a) => console.log('[mini-phone]', ...a);
 const K = { cover: 'mp_v3_cover', wall: 'mp_v3_wall', status: 'mp_v3_status', stickers: 'mp_v3_stickers', msgs: 'mp_v3_msgs', unread: 'mp_v3_unread', moments: 'mp_v3_moments', notes: 'mp_v3_notes', todos: 'mp_v3_todos' };
 
@@ -314,14 +314,25 @@ function stickerPanelHTML() {
   return built + custom + '<div class="st" id="stk-add" style="font-size:22px;color:#999">＋</div>';
 }
 function addCustomSticker() {
-  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
-  inp.onchange = async () => {
-    const f = inp.files[0]; if (!f) return;
-    const u = await compress(f, 240);
-    if (!u) return;
-    stickers.push(u); saveStickers(); render();
-  };
-  inp.click();
+  pickImageFile(async (u) => {
+    const small = await shrinkTo(u, 260);
+    stickers.push(small || u);
+    saveStickers(); render();
+  });
+}
+function shrinkTo(dataUrl, max) {
+  return new Promise((res) => {
+    const img = new Image();
+    img.onload = () => {
+      const s = Math.min(1, max / Math.max(img.width, img.height));
+      const cv = document.createElement('canvas');
+      cv.width = Math.round(img.width * s); cv.height = Math.round(img.height * s);
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      res(cv.toDataURL('image/png'));
+    };
+    img.onerror = () => res('');
+    img.src = dataUrl;
+  });
 }
 
 let recorder = null;
@@ -335,7 +346,7 @@ async function startRecord() {
     recorder.ondataavailable = (e) => { if (e.data.size) recChunks.push(e.data); };
     recorder.start();
     recStart = Date.now();
-  } catch (e) { lastErr = 'mic: ' + e.message; alert('Cannot access microphone'); }
+  } catch (e) { lastErr = 'mic: ' + e.message; alert('无法使用麦克风。请到 Chrome 设置 → 网站设置 → 麦克风，把 127.0.0.1 设为允许，然后刷新页面。'); }
 }
 function stopRecord() {
   if (!recorder) return;
@@ -928,7 +939,12 @@ async function say(kind) {
     const lines = String(r || '').split(/\n+/).map((x) => cleanReply(x)).filter(Boolean).slice(0, 3);
     if (!lines.length) return;
     for (const line of lines) {
-      if (line.startsWith('[表情]')) { push(c.name, { role: 'char', kind: 'sticker', text: line.slice(4).trim() || '🐶', ts: Date.now() }); continue; }
+      if (line.startsWith('[表情]')) {
+        const useCustom = stickers.length && Math.random() < 0.5;
+        if (useCustom) push(c.name, { role: 'char', kind: 'sticker', dataUrl: stickers[Math.floor(Math.random() * stickers.length)], text: '[sticker]', ts: Date.now() });
+        else push(c.name, { role: 'char', kind: 'sticker', text: line.slice(4).trim() || '🐶', ts: Date.now() });
+        continue;
+      }
       if (line.startsWith('[照片]')) { push(c.name, { role: 'char', kind: 'photo', url: avatarOf(c), text: '[photo]', ts: Date.now() }); continue; }
       push(c.name, { role: 'char', text: line, ts: Date.now() });
       await new Promise((res) => setTimeout(res, 400));
