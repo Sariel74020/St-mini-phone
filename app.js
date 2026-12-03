@@ -1,6 +1,6 @@
 import { getContext } from '../../../extensions.js';
 
-const APP_VERSION = '1.5.0';
+const APP_VERSION = '1.5.1';
 const LOG = (...a) => console.log('[mini-phone]', ...a);
 const K = { cover: 'mp_v3_cover', wall: 'mp_v3_wall', status: 'mp_v3_status', stickers: 'mp_v3_stickers', msgs: 'mp_v3_msgs', unread: 'mp_v3_unread', moments: 'mp_v3_moments', notes: 'mp_v3_notes', todos: 'mp_v3_todos' };
 
@@ -289,7 +289,7 @@ function viewChat(name) {
     else if (kind === 'sticker') inner = m.dataUrl ? '<img src="' + m.dataUrl + '" style="width:110px;height:110px;object-fit:contain">' : '<div class="stk">' + esc(m.text || '🐶') + '</div>';
     else if (kind === 'photo') {
       const st = m.st || '';
-      inner = '<img src="' + esc(m.url) + '" style="max-width:200px;max-height:260px;border-radius:6px;display:block;object-fit:cover;' + st + '">';
+      inner = '<img src="' + esc(m.url) + '" style="max-width:200px;max-height:260px;border-radius:6px;display:block;object-fit:cover;' + st + '">' + (m.text && m.text !== '[photo]' ? '<div style="font-size:13px;color:#666;margin-top:4px">' + esc(m.text) + '</div>' : '');
     }
     else if (kind === 'audio') inner = '<div class="audio" data-audio="' + esc(m.id || '') + '"><span>▷</span><span style="font-size:13px;color:#576B95">' + esc(m.dur || '') + '"</span></div>';
     else if (kind === 'voice') inner = '<div class="card voice" data-voice="' + esc(m.id || '') + '" style="background:#fff;display:flex;align-items:center;gap:8px"><span style="font-size:17px">▷</span><span style="font-size:13px;color:#576B95">' + esc(m.dur || '语音') + '</span></div>';
@@ -587,7 +587,7 @@ function bind() {
   if (ta) ta.onclick = () => { const v = window.prompt('New task'); if (!v) return; todos.push({ id: 't' + Date.now(), text: v, done: false }); saveTodos(); render(); };
   app.querySelectorAll('[data-todo]').forEach((el) => { el.onclick = () => { const t = todos.find((x) => x.id === el.dataset.todo); if (!t) return; t.done = !t.done; saveTodos(); render(); }; });
   app.querySelectorAll('[data-set]').forEach((el) => { el.onclick = () => {
-    if (el.dataset.set === 'wall') { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.onchange = async () => { const f = inp.files[0]; if (!f) return; const u = await compress(f, 900); if (!u) return; wall = u; saveMisc(); alert('Background set'); render(); }; inp.click(); return; }
+    if (el.dataset.set === 'wall') { pickImageFile((u) => { wall = u; saveMisc(); alert('Background set'); render(); }); return; }
     if (el.dataset.set === 'import') { importData(); return; } if (el.dataset.set === 'export') exportData(); else if (confirm('Clear chats, moments, notes and tasks? This cannot be undone.')) { msgs = {}; unread = {}; moments = []; notes = []; todos = []; saveMsgs(); saveUnread(); saveMoments(); saveNotes(); saveTodos(); render(); } }; });
   app.querySelectorAll('[data-like]').forEach((el) => { el.onclick = () => toggleLike(el.dataset.like); });
   app.querySelectorAll('[data-cmt]').forEach((el) => { el.onclick = () => addComment(el.dataset.cmt); });
@@ -802,6 +802,22 @@ function previewImage(url) {
   box.innerHTML = '<img src="' + url + '" style="max-width:96%;max-height:96%;border-radius:6px">';
   box.onclick = () => box.remove();
   app.appendChild(box);
+}
+function pickImageFile(cb) {
+  const inp = document.createElement('input');
+  inp.type = 'file';
+  inp.accept = 'image/*';
+  inp.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+  document.body.appendChild(inp);
+  inp.onchange = async () => {
+    const f = inp.files[0];
+    if (f) {
+      const u = await compress(f, 1200);
+      if (u) cb(u);
+    }
+    setTimeout(() => inp.remove(), 1000);
+  };
+  inp.click();
 }
 function pickCover() {
   const inp = document.createElement('input');
