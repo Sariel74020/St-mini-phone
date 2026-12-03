@@ -1,6 +1,6 @@
 import { getContext } from '../../../extensions.js';
 
-const APP_VERSION = '1.9.5';
+const APP_VERSION = '1.9.6';
 const LOG = (...a) => console.log('[mini-phone]', ...a);
 const K = { cover: 'mp_v3_cover', wall: 'mp_v3_wall', status: 'mp_v3_status', stickers: 'mp_v3_stickers', msgs: 'mp_v3_msgs', unread: 'mp_v3_unread', moments: 'mp_v3_moments', notes: 'mp_v3_notes', todos: 'mp_v3_todos' };
 
@@ -409,7 +409,7 @@ function stopRecord() {
   recorder.onstop = () => {
     const blob = new Blob(recChunks, { type: 'audio/webm' });
     const rd = new FileReader();
-    rd.onload = () => { const said = (recText || '').trim(); push(current, { role: 'user', kind: 'audio', dataUrl: rd.result, dur: dur + '"', text: said || '语音', ts: Date.now() }); render(); if (said) reactToMedia(said); };
+    rd.onload = () => { const said = (recText || '').trim(); push(current, { role: 'user', kind: 'audio', dataUrl: rd.result, dur: dur + '"', text: said || '语音', ts: Date.now() }); render(); reactToMedia(said || '一条语音消息（听不清内容）'); };
     rd.readAsDataURL(blob);
     recorder.stream.getTracks().forEach((t) => t.stop());
     recorder = null;
@@ -810,8 +810,26 @@ async function doSend() {
       else merged.push(line);
     }
     const parts = merged.slice(0, 3);
+    const ch = chars.find((x) => x.name === chatName) || {};
     for (let i = 0; i < parts.length; i++) {
-      push(current, { role: 'char', text: parts[i], ts: Date.now() });
+      const line = parts[i];
+      let msg;
+      if (/^\[照片/.test(line)) {
+        const cap = line.replace(/^\[照片[^\]]*\]?[:：]?/, '').trim();
+        const vars = ['object-position:50% 20%;transform:scale(1.15)', 'object-position:50% 40%;filter:brightness(.95) saturate(1.1)', 'object-position:50% 10%;transform:scale(1.3)', 'object-position:40% 30%;filter:contrast(1.05)'];
+        msg = { role: 'char', kind: 'photo', url: avatarOf(ch), text: cap || '[photo]', st: vars[Math.floor(Math.random() * vars.length)], ts: Date.now() };
+      } else if (line.startsWith('[表情]')) {
+        const useCustom = stickers.length && Math.random() < 0.5;
+        msg = useCustom
+          ? { role: 'char', kind: 'sticker', dataUrl: stickers[Math.floor(Math.random() * stickers.length)], text: '[sticker]', ts: Date.now() }
+          : { role: 'char', kind: 'sticker', text: line.slice(4).trim() || '🐶', ts: Date.now() };
+      } else if (line.startsWith('[语音]')) {
+        msg = { role: 'char', kind: 'voice', text: line.slice(4).trim(), dur: '语音', ts: Date.now() };
+      } else {
+        msg = { role: 'char', text: line, ts: Date.now() };
+      }
+      push(chatName, msg);
+      if (current !== chatName) { unread[chatName] = (unread[chatName] || 0) + 1; saveUnread(); }
       render();
       if (i < parts.length - 1) await new Promise((res) => setTimeout(res, 420));
     }
