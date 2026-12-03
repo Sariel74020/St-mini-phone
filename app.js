@@ -1,6 +1,6 @@
 import { getContext } from '../../../extensions.js';
 
-const APP_VERSION = '1.4.1';
+const APP_VERSION = '1.5.0';
 const LOG = (...a) => console.log('[mini-phone]', ...a);
 const K = { cover: 'mp_v3_cover', wall: 'mp_v3_wall', status: 'mp_v3_status', stickers: 'mp_v3_stickers', msgs: 'mp_v3_msgs', unread: 'mp_v3_unread', moments: 'mp_v3_moments', notes: 'mp_v3_notes', todos: 'mp_v3_todos' };
 
@@ -287,7 +287,10 @@ function viewChat(name) {
     else if (kind === 'gift') inner = '<div class="card" style="background:#fff"><div class="amt">🎁 ' + esc(m.text || 'Gift') + '</div></div>';
     else if (kind === 'music') inner = '<div class="card" style="background:#fff"><div class="amt">🎵 ' + esc(m.text) + '</div><div class="sub">Music</div></div>';
     else if (kind === 'sticker') inner = m.dataUrl ? '<img src="' + m.dataUrl + '" style="width:110px;height:110px;object-fit:contain">' : '<div class="stk">' + esc(m.text || '🐶') + '</div>';
-    else if (kind === 'photo') inner = '<img src="' + esc(m.url) + '" style="max-width:200px;border-radius:6px;display:block">';
+    else if (kind === 'photo') {
+      const st = m.st || '';
+      inner = '<img src="' + esc(m.url) + '" style="max-width:200px;max-height:260px;border-radius:6px;display:block;object-fit:cover;' + st + '">';
+    }
     else if (kind === 'audio') inner = '<div class="audio" data-audio="' + esc(m.id || '') + '"><span>▷</span><span style="font-size:13px;color:#576B95">' + esc(m.dur || '') + '"</span></div>';
     else if (kind === 'voice') inner = '<div class="card voice" data-voice="' + esc(m.id || '') + '" style="background:#fff;display:flex;align-items:center;gap:8px"><span style="font-size:17px">▷</span><span style="font-size:13px;color:#576B95">' + esc(m.dur || '语音') + '</span></div>';
     else inner = esc(m.text);
@@ -758,7 +761,8 @@ async function gen(name, avoid) {
     '【格式】只输出你说出口的话。禁止动作描写、心理描写、场景描写。禁止时间、昵称、「微信」这类前缀。不要重复你之前说过的话。',
     '【场景】你在微信上和' + (ctx.name1 || '她') + '聊天。',
     '【风格】一次说三四十字，一两句话就够，口语。带点玩笑和揶揄，可以逗她，别太正经。偶尔黏人一点（提醒吃饭、催睡觉、说想她），但不要油腻、不要用力过猛。',
-    '【可选】偶尔（不要每条都加）可以单独一行发个表情包，写 [表情]🐶；可以单独一行发语音，写 [语音] 加想说的话；她问你在干嘛、让你报备时，可以单独一行写 [照片]，表示拍张照给她看。',
+    '【可选】偶尔可以单独一行发个表情包，写 [表情]🐶；可以单独一行发语音，写 [语音] 加想说的话；可以说自己在干嘛时单独一行写 [照片]，表示拍张照给她看（自拍、桌上的东西、窗外的天都行）。',
+    '【习惯】平时两三条短句连着说，像真的在微信上聊天，别憋成一大段。',
     avoid ? '【注意】不要和上一句一样。' : '',
     '【最近】',
     history,
@@ -889,6 +893,48 @@ function openSheet(id, text) {
   wrap.querySelector('#sh-cancel').onclick = () => wrap.remove();
 }
 
+
+/* ---------- 作息：早安 / 每三小时 / 晚安 ---------- */
+function todayKey() { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+function schedFlags() { try { return JSON.parse(localStorage.getItem('mp_sched_' + todayKey()) || '{}'); } catch { return {}; } }
+function schedSet(k) { const f = schedFlags(); f[k] = 1; try { localStorage.setItem('mp_sched_' + todayKey(), JSON.stringify(f)); } catch {} }
+
+async function say(kind) {
+  const c = chars[0]; if (!c) return;
+  const g = ctx.generateQuietPrompt || window.generateQuietPrompt; if (!g) return;
+  const goal = kind === 'morning' ? '早上主动找她，说一句早安，提一句今天要做的事，两三条短句。'
+    : kind === 'night' ? '晚上十点半，跟她说晚安，催她睡觉，两三条短句，可以带一句软话。'
+    : '你在上班或做事，隔了一会儿想她了，主动发一条消息说说自己在干嘛，两三条短句，可以带 [照片]。';
+  try {
+    const prompt = [(c.data && c.data.description) || '', '【现在】' + fmtNow() + '（北京时间）。', '【任务】' + goal,
+      '【格式】每行一句，最多三行，不要动作描写，不要时间前缀。'].filter(Boolean).join('\n');
+    const r = await g(prompt, false);
+    const lines = String(r || '').split(/\n+/).map((x) => cleanReply(x)).filter(Boolean).slice(0, 3);
+    if (!lines.length) return;
+    for (const line of lines) {
+      if (line.startsWith('[表情]')) { push(c.name, { role: 'char', kind: 'sticker', text: line.slice(4).trim() || '🐶', ts: Date.now() }); continue; }
+      if (line.startsWith('[照片]')) { push(c.name, { role: 'char', kind: 'photo', url: avatarOf(c), text: '[photo]', ts: Date.now() }); continue; }
+      push(c.name, { role: 'char', text: line, ts: Date.now() });
+      await new Promise((res) => setTimeout(res, 400));
+    }
+    unread[c.name] = (unread[c.name] || 0) + 1; saveUnread();
+    if (host.style.display === 'block') render();
+    LOG('scheduled push', kind);
+  } catch (e) { LOG('say fail', e); }
+}
+
+function schedTick() {
+  const d = new Date(); const h = d.getHours(); const m = d.getMinutes();
+  const f = schedFlags();
+  if (h === 8 && m >= 30 && !f.morning) { schedSet('morning'); say('morning'); return; }
+  if (h === 22 && m >= 30 && !f.night) { schedSet('night'); say('night'); return; }
+  if (h >= 9 && h < 22 && !f['h' + h]) {
+    const last = schedFlags().lastHour || 0;
+    if (h - last >= 3 || !last) { schedSet('h' + h); schedSet('lastHour'); say('report'); }
+  }
+}
+if (!window._mpSchedTimer) window._mpSchedTimer = setInterval(schedTick, 60000);
+
 /* ---------- 入口 ---------- */
 
 function sanitizeStore() {
@@ -915,7 +961,7 @@ async function openPhone() {
   sanitizeStore();
   fitViewport();
   host.style.display = 'block'; current = null; page = null; tab = 'weixin'; render();
-  setTimeout(() => proactive(), 1500);
+  setTimeout(() => { proactive(); schedTick(); }, 1500);
   if (!window._mpProactiveTimer) window._mpProactiveTimer = setInterval(() => { if (host.style.display === 'block') proactive(); }, 300000);
 }
 function delegatedClick(e) {
