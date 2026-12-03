@@ -1,6 +1,6 @@
 import { getContext } from '../../../extensions.js';
 
-const APP_VERSION = '1.9.0';
+const APP_VERSION = '1.9.1';
 const LOG = (...a) => console.log('[mini-phone]', ...a);
 const K = { cover: 'mp_v3_cover', wall: 'mp_v3_wall', status: 'mp_v3_status', stickers: 'mp_v3_stickers', msgs: 'mp_v3_msgs', unread: 'mp_v3_unread', moments: 'mp_v3_moments', notes: 'mp_v3_notes', todos: 'mp_v3_todos' };
 
@@ -528,25 +528,33 @@ function viewCompose() {
 }
 function viewMoments(onlyMine, author) {
   const list = moments.slice().filter((x) => (onlyMine ? x.mine : (author ? x.author === author : true))).sort((a, b) => b.ts - a.ts);
-  const posts = list.map((p) => {
-    const liked = (p.likes || []).includes(ctx.name1 || '我');
-    const imgs = (p.images || []).length ? '<div class="post-imgs">' + p.images.map((u) => '<img src="' + u + '">').join('') + '</div>' : '';
-    const cmts = (p.comments || []).map((c) => '<div class="cmt"><b>' + esc(c.by) + '</b>' + (c.replyTo ? ' 回复 <b>' + esc(c.replyTo) + '</b>' : '') + '：' + esc(c.text) + ' <span data-reply="' + p.id + '|' + esc(c.by) + '" style="color:#576B95;font-size:12px">Reply</span></div>').join('');
-    const likes = (p.likes || []).length ? '<div style="font-size:13px;color:#576B95;padding-top:4px">♥ ' + p.likes.map(esc).join('，') + '</div>' : '';
-    return '<div class="post"><div class="post-head">' + (p.mine ? meHTML('av sm') : avHTML(chars.find((c) => c.name === p.author) || { name: p.author }, 'av sm')) +
-      '<div><div class="rname">' + esc(p.author) + '</div><div class="rtime">' + fmtDay(p.ts) + '</div></div>' +
-      (p.mine ? '<span data-del-post="' + p.id + '" style="margin-left:auto;color:#c33;font-size:13px">Delete</span>' : '') + '</div>' +
-      '<div class="post-text">' + esc(p.text) + '</div>' + imgs +
-      '<div class="post-actions"><span class="like ' + (liked ? 'on' : '') + '" data-like="' + p.id + '">' + (liked ? '♥' : '♡') + ' ' + ((p.likes || []).length || '') + '</span>' +
-      '<span data-cmt="' + p.id + '">💬 Comment</span></div>' + likes + (cmts ? '<div class="cmts">' + cmts + '</div>' : '') + '</div>';
-  }).join('');
-  return '<div class="status"></div><div class="hd"><div class="left" id="h-back">' + ICON.back + '</div><span>Moments</span><div class="right"><span id="mom-img">' + ICON.plus + '</span></div></div>' +
-    '<div class="body">' + coverHTML() + '<div class="composer"><textarea class="input" id="mom-input" rows="2" placeholder="Say something..."></textarea>' +
-    '<div style="display:flex;gap:8px;align-items:center"><button class="plus" id="mom-pick" style="width:auto;padding:6px 12px;border-radius:6px;background:#f0f0f0;font-size:14px">＋ Photo</button><button class="send" id="mom-send" style="margin-left:auto">Post</button></div>' +
-    '<div id="mom-preview" class="post-imgs"></div>' + (momImages.length ? '<div class="mom-tools"><span id="mom-clear">Clear all</span></div>' : '') + '</div>' + (posts || '<div class="empty">No moments yet</div>') + '</div>';
+  const coverStyle = cover ? 'background-image:url(' + JSON.stringify(cover) + ');background-size:cover;background-position:center' : 'background:linear-gradient(135deg,#6d7fa8,#34405e)';
+  const sig = myStatus || '待惜取团圆，莫教分散';
+  let body = '';
+  let lastYear = null;
+  for (const post of list) {
+    const d = new Date(post.ts);
+    if (d.getFullYear() !== lastYear) { lastYear = d.getFullYear(); body += '<div class="tl-year">' + lastYear + '</div>'; }
+    const day = String(d.getDate()).padStart(2, '0');
+    const mon = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()];
+    const liked = (post.likes || []).includes(ctx.name1 || '我');
+    const imgs = (post.images || []).length ? '<div class="tl-imgs">' + post.images.map((u) => '<img src="' + u + '">').join('') + '</div>' : '';
+    const cmts = (post.comments || []).map((c) => '<div class="cmt"><b>' + esc(c.by) + '</b>' + (c.replyTo ? ' 回复 <b>' + esc(c.replyTo) + '</b>' : '') + '：' + esc(c.text) + ' <span data-reply="' + post.id + '|' + esc(c.by) + '" style="color:#576B95;font-size:12px">Reply</span></div>').join('');
+    const likes = (post.likes || []).length ? '<div style="font-size:13px;color:#576B95;padding-top:4px">♥ ' + post.likes.map(esc).join('，') + '</div>' : '';
+    body += '<div class="tl-item"><div class="tl-date">' + day + '<br><span>' + mon + '</span></div><div class="tl-body">' +
+      '<div class="tl-head"><span ' + (post.mine ? 'data-me="1"' : 'data-profile="' + esc(post.author) + '"') + '>' + (post.mine ? meHTML('av sm') : avHTML(chars.find((c) => c.name === post.author) || { name: post.author }, 'av sm')) + '</span>' +
+      '<span class="tl-name">' + esc(post.author) + '</span>' + (post.mine ? '<span data-del-post="' + post.id + '" class="tl-del">Delete</span>' : '') + '</div>' +
+      '<div class="post-text">' + esc(post.text) + '</div>' + imgs +
+      '<div class="post-actions"><span class="like ' + (liked ? 'on' : '') + '" data-like="' + post.id + '">' + (liked ? '♥' : '♡') + ' ' + ((post.likes || []).length || '') + '</span><span data-cmt="' + post.id + '">💬 Comment</span></div>' +
+      likes + (cmts ? '<div class="cmts">' + cmts + '</div>' : '') + '</div></div>';
+  }
+  const myThumbs = '';
+  return '<div class="status"></div><div class="hd"><div class="left" id="h-back">' + ICON.back + '</div><span>Moments</span><div class="right"><span id="mom-new">' + ICON.plus + '</span></div></div>' +
+    '<div class="body"><div class="cover2" id="mom-cover" data-act="cover" style="' + coverStyle + '"><div class="cov-sig">' + esc(sig) + '</div></div>' +
+    '<div class="me-bar">' + meHTML('av lg') + '<div class="me-bar-name">' + esc(ctx.name1 || '我') + '</div></div>' +
+    (body || '<div class="empty">No moments yet</div>') + '</div>';
 }
 
-let momImages = [];
 function addPost(text) {
   moments.push({ id: 'p' + Date.now(), author: ctx.name1 || '我', mine: true, text: text, images: momImages.slice(0, 9), ts: Date.now(), likes: [], comments: [] });
   momImages = [];
