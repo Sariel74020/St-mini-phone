@@ -1,6 +1,6 @@
 import { getContext } from '../../../extensions.js';
 
-const APP_VERSION = '2.0.0';
+const APP_VERSION = '2.1.0';
 const LOG = (...a) => console.log('[mini-phone]', ...a);
 const K = { cover: 'mp_v3_cover', wall: 'mp_v3_wall', status: 'mp_v3_status', stickers: 'mp_v3_stickers', msgs: 'mp_v3_msgs', unread: 'mp_v3_unread', moments: 'mp_v3_moments', notes: 'mp_v3_notes', todos: 'mp_v3_todos' };
 
@@ -493,6 +493,7 @@ function viewDiag() {
   return '<div class="status"></div><div class="hd"><div class="left" id="h-back">' + ICON.back + '</div><span>Self-check</span></div>' +
     '<div class="body"><div class="list">' +
     '<div class="row"><div class="rmain"><span class="rname">Version</span></div><span>' + esc(APP_VERSION) + '</span></div>' +
+    '<div class="row"><div class="rmain"><span class="rname">custom model</span></div><span>' + (modelCfg().key ? 'SET' : 'none') + '</span></div>' +
     '<div class="row"><div class="rmain"><span class="rname">bind completed</span></div><span style="color:' + (bindOk ? '#07C160' : '#FA5151') + '">' + (bindOk ? 'YES' : 'NO') + '</span></div>' +
     '<div class="row"><div class="rmain"><span class="rname">bind markers</span></div><span>' + bindCount + '</span></div>' +
     '<div class="row"><div class="rmain"><span class="rname">last error</span></div><span style="font-size:12px;color:#FA5151;max-width:55%;word-break:break-all">' + esc(lastError || 'none') + '</span></div>' +
@@ -500,8 +501,35 @@ function viewDiag() {
     '<div class="row"><div class="rmain"><span class="rname">cover set</span></div><span>' + (cover ? 'YES' : 'NO') + '</span></div>' +
     rows + '</div></div>';
 }
+
+function modelCfg() { return lsGet('mp_v3_model', null) || {}; }
+function viewModel() {
+  const m = modelCfg();
+  return '<div class="status"></div><div class="hd"><div class="left" id="h-back">' + ICON.back + '</div><span>Custom model</span><div class="right"><span id="md-save" style="color:#07C160;font-size:16px">Save</span></div></div>' +
+    '<div class="body"><div class="form">' +
+    '<label>Base URL</label><input class="input" id="md-base" value="' + esc(m.base || 'https://api.gemai.cc/v1') + '" placeholder="https://api.example.com/v1">' +
+    '<label>Model</label><input class="input" id="md-model" value="' + esc(m.model || '[满血B]gemini-4-argon') + '">' +
+    '<label>API Key</label><input class="input" id="md-key" value="' + esc(m.key || '') + '" placeholder="sk-...">' +
+    '<button class="send" id="md-test" style="margin-top:12px">Test</button>' +
+    '<div id="md-result" style="padding:10px 2px;font-size:13px;color:#666"></div>' +
+    '</div></div>';
+}
+async function callModel(messages) {
+  const m = modelCfg();
+  if (!m.base || !m.key) return null;
+  const url = m.base.replace(/\/$/, '') + '/chat/completions';
+  const r = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + m.key },
+    body: JSON.stringify({ model: m.model || '[满血B]gemini-4-argon', messages: messages, temperature: 0.9, max_tokens: 400 }),
+  });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const j = await r.json();
+  return (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';
+}
+
 function viewSettings() {
-  const rows = [['Chat background', 'wall'], ['Self-check', 'diag'], ['Export data', 'export'], ['Import data', 'import'], ['Clear all data', 'clear']].map(([n, a]) => '<div class="row" data-set="' + a + '"><div class="rmain"><span class="rname">' + n + '</span></div><span style="opacity:.5">' + ICON.arrow + '</span></div>').join('');
+  const rows = [['Chat background', 'wall'], ['Custom model', 'model'], ['Self-check', 'diag'], ['Export data', 'export'], ['Import data', 'import'], ['Clear all data', 'clear']].map(([n, a]) => '<div class="row" data-set="' + a + '"><div class="rmain"><span class="rname">' + n + '</span></div><span style="opacity:.5">' + ICON.arrow + '</span></div>').join('');
   return '<div class="status"></div><div class="hd"><div class="left" id="h-back">' + ICON.back + '</div><span>Settings</span></div><div class="body"><div class="list">' + rows + '</div><div style="padding:20px 16px;color:#999;font-size:13px;line-height:1.7">Mini Phone ' + APP_VERSION + '\nData stays on this device.</div></div>';
 }
 function exportData() {
@@ -674,6 +702,7 @@ function render() {
   else if (page === 'todos') html = viewTodos();
   else if (page === 'settings') html = viewSettings();
   else if (page === 'diag') html = viewDiag();
+  else if (page === 'model') html = viewModel();
   else if (page && page.startsWith('profile:')) html = viewProfile(page.slice(8));
   else if (page && page.startsWith('profedit:')) html = viewProfEdit(page.slice(9));
   else if (current) html = viewChat(current);
@@ -726,6 +755,17 @@ function bind() {
   if (more) more.onclick = () => { const d = app.querySelector('#pf-desc'); if (d) d.style.display = d.style.display === 'none' ? 'block' : 'none'; };
   const pedit = app.querySelector('#pf-edit');
   if (pedit) pedit.onclick = () => { const n = page.slice(8); page = 'profedit:' + n; render(); };
+  const mdSave = app.querySelector('#md-save');
+  if (mdSave) mdSave.onclick = () => { lsSet('mp_v3_model', { base: app.querySelector('#md-base').value.trim(), model: app.querySelector('#md-model').value.trim(), key: app.querySelector('#md-key').value.trim() }); alert('Saved'); };
+  const mdTest = app.querySelector('#md-test');
+  if (mdTest) mdTest.onclick = async () => {
+    const box = app.querySelector('#md-result'); box.textContent = 'testing...';
+    try {
+      lsSet('mp_v3_model', { base: app.querySelector('#md-base').value.trim(), model: app.querySelector('#md-model').value.trim(), key: app.querySelector('#md-key').value.trim() });
+      const t = await callModel([{ role: 'user', content: '用一句中文打个招呼' }]);
+      box.textContent = 'OK: ' + t;
+    } catch (e) { box.textContent = 'FAIL: ' + e.message; }
+  };
   const peSave = app.querySelector('#pe-save');
   if (peSave) bindCount += 1;
   if (peSave) peSave.onclick = () => { try { const n = page.slice(9); const o = lsGet('mp_v3_profile_' + n, null) || {}; o.region = app.querySelector('#pe-region').value; o.signature = app.querySelector('#pe-sign').value; o.desc = app.querySelector('#pe-desc').value; o.ooc = app.querySelector('#pe-ooc').value; lsSet('mp_v3_profile_' + n, o); page = 'profile:' + n; render(); alert('Saved'); } catch (e) { showErr('save: ' + e.message); } };
@@ -935,6 +975,13 @@ async function gen(name, avoid, extra) {
   ].filter(Boolean);
   const prompt = lines.join('\n');
   try {
+    if (modelCfg().key) {
+      const sys = lines.join('\n');
+      const msgs = [{ role: 'system', content: sys }].concat(arr.slice(-8).map((m) => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.text || '' })));
+      const out = await callModel(msgs);
+      const c2 = cleanReply(out);
+      if (c2) return c2.slice(0, 600);
+    }
     const g = ctx.generateQuietPrompt || window.generateQuietPrompt;
     if (g) {
       let r = cleanReply(await g(prompt, false));
