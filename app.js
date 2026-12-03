@@ -1,6 +1,6 @@
 import { getContext } from '../../../extensions.js';
 
-const APP_VERSION = '1.9.2';
+const APP_VERSION = '1.9.3';
 const LOG = (...a) => console.log('[mini-phone]', ...a);
 const K = { cover: 'mp_v3_cover', wall: 'mp_v3_wall', status: 'mp_v3_status', stickers: 'mp_v3_stickers', msgs: 'mp_v3_msgs', unread: 'mp_v3_unread', moments: 'mp_v3_moments', notes: 'mp_v3_notes', todos: 'mp_v3_todos' };
 
@@ -88,6 +88,19 @@ async function loadStore() {
   // 首次迁移：把 localStorage 的旧数据写进 IDB
   if (idb) { idbSet(K.msgs, msgs); idbSet(K.moments, moments); idbSet(K.notes, notes); idbSet(K.todos, todos); }
 }
+
+/* ---------- 全局错误提示 ---------- */
+function showErr(msg) {
+  try {
+    const b = document.createElement('div');
+    b.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:2147483002;background:#c00;color:#fff;padding:6px 10px;font-size:11px;border-radius:6px;max-width:80%';
+    b.textContent = 'err: ' + msg;
+    document.body.appendChild(b);
+    setTimeout(() => b.remove(), 9000);
+  } catch (_) {}
+}
+window.addEventListener('error', (e) => showErr(e.message || 'unknown'));
+window.addEventListener('unhandledrejection', (e) => showErr(String((e.reason && e.reason.message) || e.reason)));
 
 /* ---------- 宿主 ---------- */
 const host = document.createElement('div');
@@ -657,7 +670,7 @@ function bind() {
   if (ta) ta.onclick = () => { const v = window.prompt('New task'); if (!v) return; todos.push({ id: 't' + Date.now(), text: v, done: false }); saveTodos(); render(); };
   app.querySelectorAll('[data-todo]').forEach((el) => { el.onclick = () => { const t = todos.find((x) => x.id === el.dataset.todo); if (!t) return; t.done = !t.done; saveTodos(); render(); }; });
   app.querySelectorAll('[data-set]').forEach((el) => { el.onclick = () => {
-    if (el.dataset.set === 'wall') { pickImageFile((u) => { wall = u; saveMisc(); alert('Background set'); render(); }); return; }
+    if (el.dataset.set === 'wall') { pickImageFile((u) => { wall = u; saveMisc(); try { app.querySelector('.app-bg') && app.querySelector('.app-bg').remove(); } catch (_) {} alert('Background set. Open a chat to see it.'); render(); }); return; }
     if (el.dataset.set === 'import') { importData(); return; } if (el.dataset.set === 'export') exportData(); else if (confirm('Clear chats, moments, notes and tasks? This cannot be undone.')) { msgs = {}; unread = {}; moments = []; notes = []; todos = []; saveMsgs(); saveUnread(); saveMoments(); saveNotes(); saveTodos(); render(); } }; });
   app.querySelectorAll('[data-like]').forEach((el) => { el.onclick = () => toggleLike(el.dataset.like); });
   app.querySelectorAll('[data-cmt]').forEach((el) => { el.onclick = () => addComment(el.dataset.cmt); });
@@ -682,7 +695,7 @@ function bind() {
   const pedit = app.querySelector('#pf-edit');
   if (pedit) pedit.onclick = () => { const n = page.slice(8); page = 'profedit:' + n; render(); };
   const peSave = app.querySelector('#pe-save');
-  if (peSave) peSave.onclick = () => { const n = page.slice(9); const o = lsGet('mp_v3_profile_' + n, null) || {}; o.region = app.querySelector('#pe-region').value; o.signature = app.querySelector('#pe-sign').value; o.desc = app.querySelector('#pe-desc').value; o.ooc = app.querySelector('#pe-ooc').value; lsSet('mp_v3_profile_' + n, o); page = 'profile:' + n; render(); };
+  if (peSave) peSave.onclick = () => { try { const n = page.slice(9); const o = lsGet('mp_v3_profile_' + n, null) || {}; o.region = app.querySelector('#pe-region').value; o.signature = app.querySelector('#pe-sign').value; o.desc = app.querySelector('#pe-desc').value; o.ooc = app.querySelector('#pe-ooc').value; lsSet('mp_v3_profile_' + n, o); page = 'profile:' + n; render(); alert('Saved'); } catch (e) { showErr('save: ' + e.message); } };
   const pf = app.querySelector('#pf-chat');
   if (pf) pf.onclick = () => { const n = page.slice(8); current = n; page = null; render(); };
   const send = app.querySelector('#chat-send');
