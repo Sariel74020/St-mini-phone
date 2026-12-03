@@ -1,6 +1,6 @@
 import { getContext } from '../../../extensions.js';
 
-const APP_VERSION = '1.9.6';
+const APP_VERSION = '2.0.0';
 const LOG = (...a) => console.log('[mini-phone]', ...a);
 const K = { cover: 'mp_v3_cover', wall: 'mp_v3_wall', status: 'mp_v3_status', stickers: 'mp_v3_stickers', msgs: 'mp_v3_msgs', unread: 'mp_v3_unread', moments: 'mp_v3_moments', notes: 'mp_v3_notes', todos: 'mp_v3_todos' };
 
@@ -163,6 +163,16 @@ const DOG_STICKERS = [
 
 /* ---------- 工具 ---------- */
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+let photoSeed = 1;
+function genPhotoURL(prompt) {
+  const p = encodeURIComponent(prompt + ', candid phone snapshot, natural light, realistic');
+  photoSeed = Math.floor(Math.random() * 100000);
+  return 'https://image.pollinations.ai/prompt/' + p + '?width=768&height=1024&nologo=true&seed=' + photoSeed;
+}
+function photoMsg(ch, caption) {
+  const scene = caption && caption.length > 2 ? caption : 'office desk, suit, papers at dusk';
+  return { role: 'char', kind: 'photo', url: genPhotoURL(scene), text: caption || '', st: '', ts: Date.now(), fallback: avatarOf(ch) };
+}
 function avatarOf(c) { return c && c.avatar ? '/characters/' + encodeURIComponent(c.avatar) : ''; }
 function avHTML(c, cls) {
   const url = avatarOf(c);
@@ -321,7 +331,7 @@ function viewChat(name) {
     else if (kind === 'sticker') inner = m.dataUrl ? '<img src="' + m.dataUrl + '" style="width:110px;height:110px;object-fit:contain">' : '<div class="stk">' + esc(m.text || '🐶') + '</div>';
     else if (kind === 'photo') {
       const st = m.st || '';
-      inner = '<img src="' + esc(m.url) + '" style="max-width:200px;max-height:260px;border-radius:6px;display:block;object-fit:cover;' + st + '">' + (m.text && m.text !== '[photo]' ? '<div style="font-size:13px;color:#666;margin-top:4px">' + esc(m.text) + '</div>' : '');
+      inner = '<img src="' + esc(m.url) + '" data-fb="' + esc(m.fallback || '') + '" onerror="if(this.dataset.fb){this.src=this.dataset.fb;this.dataset.fb=\'\'}" style="max-width:200px;max-height:260px;border-radius:6px;display:block;object-fit:cover;' + st + '">' + (m.text && m.text !== '[photo]' ? '<div style="font-size:13px;color:#666;margin-top:4px">' + esc(m.text) + '</div>' : '');
     }
     else if (kind === 'audio') inner = '<div class="audio" data-audio="' + esc(m.id || '') + '" style="flex-direction:column;align-items:flex-start"><div style="display:flex;gap:8px;align-items:center"><span>▷</span><span style="font-size:13px;color:#576B95">' + esc(m.dur || '') + '"</span></div>' + (m.text && m.text !== '语音' ? '<div style="font-size:13px;color:#333;margin-top:3px">' + esc(m.text) + '</div>' : '') + '</div>';
     else if (kind === 'voice') inner = '<div class="card voice" data-voice="' + esc(m.id || '') + '" style="background:#fff;display:flex;align-items:center;gap:8px"><span style="font-size:17px">▷</span><span style="font-size:13px;color:#576B95">' + esc(m.dur || '语音') + '</span></div>';
@@ -683,7 +693,7 @@ function bind() {
   app.querySelectorAll('[data-profile]').forEach((el) => { el.onclick = () => { page = 'profile:' + el.dataset.profile; current = null; render(); }; });
   app.querySelectorAll('.msg [data-profile]').forEach((el) => { el.style.cursor = 'pointer'; el.onclick = () => { page = 'profile:' + el.dataset.profile; current = null; render(); }; });
   app.querySelectorAll('.msg [data-me]').forEach((el) => { el.style.cursor = 'pointer'; el.onclick = () => { page = 'me'; tab = 'me'; current = null; render(); }; });
-  app.querySelectorAll('[data-act]').forEach((el) => { el.onclick = () => { page = el.dataset.act; render(); if (page === 'moments') aiReact(); }; });
+  app.querySelectorAll('[data-act]').forEach((el) => { el.onclick = () => { if (el.dataset.act === 'cover') return; page = el.dataset.act; render(); if (page === 'moments') aiReact(); }; });
   const na = app.querySelector('#note-add');
   if (na) na.onclick = () => { const v = window.prompt('Write something'); if (!v) return; notes.push({ id: 'n' + Date.now(), text: v, ts: Date.now() }); saveNotes(); render(); };
   app.querySelectorAll('[data-note]').forEach((el) => { el.onclick = () => { const n = notes.find((x) => x.id === el.dataset.note); if (!n) return; const v = window.prompt('Edit note (empty = delete)', n.text); if (v === null) return; if (!v.trim()) notes = notes.filter((x) => x.id !== n.id); else n.text = v; saveNotes(); render(); }; });
@@ -817,7 +827,7 @@ async function doSend() {
       if (/^\[照片/.test(line)) {
         const cap = line.replace(/^\[照片[^\]]*\]?[:：]?/, '').trim();
         const vars = ['object-position:50% 20%;transform:scale(1.15)', 'object-position:50% 40%;filter:brightness(.95) saturate(1.1)', 'object-position:50% 10%;transform:scale(1.3)', 'object-position:40% 30%;filter:contrast(1.05)'];
-        msg = { role: 'char', kind: 'photo', url: avatarOf(ch), text: cap || '[photo]', st: vars[Math.floor(Math.random() * vars.length)], ts: Date.now() };
+        msg = photoMsg(ch, cap);
       } else if (line.startsWith('[表情]')) {
         const useCustom = stickers.length && Math.random() < 0.5;
         msg = useCustom
@@ -990,6 +1000,7 @@ function pickCover(authorName) {
         if (authorName) { const o = lsGet('mp_v3_profile_' + authorName, null) || {}; o.cover = u; lsSet('mp_v3_profile_' + authorName, o); }
         else { cover = u; saveMisc(); }
         render();
+        alert('Cover updated');
       }
     }
     setTimeout(() => inp.remove(), 1000);
@@ -1150,6 +1161,7 @@ function delegatedClick(e) {
   const t = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
   if (!t) return;
   if (t.dataset.act === 'cover') { pickCover(t.dataset.author || ''); return; }
+  if (t.dataset.act === 'cover') return;
   page = t.dataset.act;
   render();
   if (page === 'moments') aiReact();
