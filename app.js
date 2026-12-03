@@ -1,6 +1,6 @@
 import { getContext } from '../../../extensions.js';
 
-const APP_VERSION = '1.8.2';
+const APP_VERSION = '1.8.3';
 const LOG = (...a) => console.log('[mini-phone]', ...a);
 const K = { cover: 'mp_v3_cover', wall: 'mp_v3_wall', status: 'mp_v3_status', stickers: 'mp_v3_stickers', msgs: 'mp_v3_msgs', unread: 'mp_v3_unread', moments: 'mp_v3_moments', notes: 'mp_v3_notes', todos: 'mp_v3_todos' };
 
@@ -1087,7 +1087,7 @@ function mount() {
   if (menu && !document.getElementById('mp-menu-item')) {
     const it = document.createElement('div'); it.id = 'mp-menu-item';
     it.className = 'list-group-item flex-container flexGap5 interactable'; it.tabIndex = 0;
-    it.innerHTML = '<i class="fa-solid fa-mobile-screen"></i><span>微信 1.8.2</span>';
+    it.innerHTML = '<i class="fa-solid fa-mobile-screen"></i><span>微信 1.8.3</span>';
     it.onclick = openPhone; menu.appendChild(it);
   }
   if (!document.getElementById('mp-fab')) {
